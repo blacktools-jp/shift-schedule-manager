@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | 店舗QRキオスク</title>
+  <style>
+    :root { color-scheme:light; --ink:#263128; --muted:#69756b; --line:#e0e6dc; --surface:#fff; --canvas:#f4f6ef; --accent:#4f7545; --danger:#a53636; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; display:grid; place-items:center; padding:20px; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { width:min(100%,720px); padding:clamp(20px,5vw,42px); border:1px solid var(--line); border-radius:22px; background:var(--surface); box-shadow:0 8px 30px rgb(34 50 32 / 8%); text-align:center; }
+    h1 { margin:0; font-size:clamp(1.35rem,4vw,2rem); }
+    #clock-kiosk-store { margin:8px 0 0; color:var(--muted); font-size:clamp(1rem,3vw,1.3rem); font-weight:700; }
+    #clock-kiosk-status { min-height:1.6em; margin:14px 0; color:var(--muted); }
+    #clock-kiosk-status.error { color:var(--danger); }
+    #clock-kiosk-qr { display:grid; place-items:center; margin:20px auto 12px; padding:clamp(12px,3vw,24px); border:1px solid var(--line); border-radius:18px; background:#fff; }
+    #clock-kiosk-qr:empty { display:none; }
+    #clock-kiosk-qr svg { display:block; width:min(100%,480px); height:auto; }
+    #clock-kiosk-date { margin:10px 0 0; font-size:clamp(1.1rem,3vw,1.5rem); font-weight:750; }
+    .instruction { margin:12px 0 0; color:var(--muted); font-size:clamp(.95rem,2.5vw,1.1rem); }
+    .unregistered { display:none; }
+    .unregistered a { color:var(--accent); font-weight:700; }
+    @media(max-width:520px) { body { padding:10px; } main { padding:22px 16px; border-radius:16px; } #clock-kiosk-qr { margin:14px auto 8px; padding:8px; } }
+  </style>
+</head>
+<body>
+  <main aria-labelledby="clock-kiosk-heading">
+    <h1 id="clock-kiosk-heading">店舗QRキオスク</h1>
+    <p id="clock-kiosk-store" aria-live="polite">登録状態を確認しています…</p>
+    <p id="clock-kiosk-status" role="status" aria-live="polite">QRを読み込んでいます…</p>
+    <div id="clock-kiosk-qr" aria-label="当日の打刻QR"></div>
+    <p id="clock-kiosk-date"></p>
+    <p class="instruction">スタッフはスマートフォンのカメラでQRを読み取り、ログインして打刻してください。</p>
+    <p class="unregistered" id="clock-kiosk-unregistered">店舗タブレットとして登録されていません。<br>QR表示端末の登録を管理者に依頼してください。<br><a href="/login">管理者ログインへ</a></p>
+  </main>
+  <script src="/qr-code.js"></script>
+  <script>
+    (() => {
+      const storeLabel = document.querySelector('#clock-kiosk-store');
+      const status = document.querySelector('#clock-kiosk-status');
+      const qr = document.querySelector('#clock-kiosk-qr');
+      const date = document.querySelector('#clock-kiosk-date');
+      const unregistered = document.querySelector('#clock-kiosk-unregistered');
+      let refreshing = false;
+
+      async function getJson(path) {
+        const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store' });
+        const value = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const error = new Error(typeof value.error === 'string' ? value.error : 'QRを読み込めませんでした。');
+          error.status = response.status;
+          throw error;
+        }
+        return value;
+      }
+
+      function renderQr(text) {
+        const { modules } = window.PalLogQrCode.encode(text);
+        const quietZone = 4;
+        const size = modules.length + quietZone * 2;
+        const pathData = [];
+        for (let y = 0; y < modules.length; y += 1) {
+          for (let x = 0; x < modules.length; x += 1) {
+            if (modules[y][x]) pathData.push(`M${x + quietZone},${y + quietZone}h1v1h-1z`);
+          }
+        }
+        const namespace = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(namespace, 'svg');
+        svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', '今日の店舗打刻QRコード');
+        svg.setAttribute('shape-rendering', 'crispEdges');
+        const background = document.createElementNS(namespace, 'rect');
+        background.setAttribute('width', String(size));
+        background.setAttribute('height', String(size));
+        background.setAttribute('fill', '#fff');
+        const foreground = document.createElementNS(namespace, 'path');
+        foreground.setAttribute('d', pathData.join(''));
+        foreground.setAttribute('fill', '#172016');
+        svg.append(background, foreground);
+        qr.replaceChildren(svg);
+      }
+
+      function errorMessage(error) {
+        if (error.status === 401) return 'このブラウザーは店舗QR端末として登録されていません。';
+        if (error.status === 403) return 'この端末では店舗QRを表示できません。管理者に確認してください。';
+        if (error.status === 503) return 'QR発行の設定が未完了です。管理者に確認してください。';
+        if (Number.isInteger(error.status) && error.status >= 500) {
+          return '店舗QRを読み込めませんでした。管理者に確認してください。';
+        }
+        if (typeof error.message === 'string' && /確認できませんでした/u.test(error.message)) {
+          return error.message;
+        }
+        return '店舗QRを読み込めませんでした。通信状態を確認してください。';
+      }
+
+      async function refresh() {
+        if (refreshing) return;
+        refreshing = true;
+        unregistered.style.display = 'none';
+        try {
+          const device = await getJson('/api/clock-kiosk/device');
+          if (!device || typeof device.storeId !== 'string' || typeof device.storeName !== 'string') {
+            throw new Error('端末情報を確認できませんでした。');
+          }
+          storeLabel.textContent = `${device.storeName} · ${device.deviceName}`;
+          const issued = await getJson(`/api/clock-kiosk/stores/${encodeURIComponent(device.storeId)}/qr`);
+          if (!issued || issued.storeId !== device.storeId || typeof issued.storeName !== 'string'
+            || typeof issued.localDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(issued.localDate)
+            || typeof issued.clockUrl !== 'string' || !issued.clockUrl.startsWith('/clock?')) {
+            throw new Error('QR情報を確認できませんでした。');
+          }
+          const url = new URL(issued.clockUrl, window.location.origin);
+          if (url.origin !== window.location.origin || url.pathname !== '/clock') {
+            throw new Error('QR情報を確認できませんでした。');
+          }
+          renderQr(url.href);
+          date.textContent = `${issued.localDate}（店舗日付）`;
+          status.textContent = 'この店舗の当日QRを表示しています。';
+          status.classList.remove('error');
+        } catch (error) {
+          qr.replaceChildren();
+          date.textContent = '';
+          status.textContent = errorMessage(error);
+          status.classList.add('error');
+          if (error.status === 401) {
+            storeLabel.textContent = '未登録のブラウザー';
+            unregistered.style.display = 'block';
+          }
+        } finally {
+          refreshing = false;
+        }
+      }
+
+      void refresh();
+      window.setInterval(refresh, 60000);
+    })();
+  </script>
+</body>
+</html>

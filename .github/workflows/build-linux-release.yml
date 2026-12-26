@@ -1,0 +1,41 @@
+name: Linux release artifact
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build locked release binary
+        run: cargo build --locked --release
+
+      - name: Verify binary and write checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x target/release/pallog
+          ldd target/release/pallog
+          sha256sum target/release/pallog > pallog-linux.sha256
+          printf 'source_commit=%s\n' "$(git rev-parse HEAD)" > pallog-linux-manifest.txt
+          printf 'sha256=%s\n' "$(cut -d' ' -f1 pallog-linux.sha256)" >> pallog-linux-manifest.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pallog-linux-${{ github.sha }}
+          path: |
+            target/release/pallog
+            pallog-linux.sha256
+            pallog-linux-manifest.txt
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | 日別給与・費用</title>
+  <style>
+    :root { color-scheme:light; --ink:#263128; --muted:#69756b; --line:#e0e6dc; --surface:#fff; --canvas:#f4f6ef; --accent:#4f7545; --warning:#fff7df; --warning-line:#f0dfaa; --danger:#a53636; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.5; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    a { color:var(--accent); font-weight:650; }
+    .shell { max-width:920px; margin:0 auto; padding:0 20px 42px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:22px 0 16px; }
+    h1 { margin:0; font-size:1.3rem; }
+    h2 { margin:0; font-size:1.05rem; }
+    nav { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+    label { display:grid; gap:6px; color:var(--muted); font-size:.85rem; font-weight:650; }
+    input,select { width:100%; min-width:0; min-height:42px; padding:9px 11px; color:var(--ink); background:#fff; border:1px solid #cfd8cb; border-radius:9px; }
+    input:focus,select:focus,button:focus-visible,a:focus-visible { outline:3px solid #a8c696; outline-offset:2px; }
+    .notice,.filters,.expense-entry { border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 2px 9px rgb(34 50 32 / 4%); }
+    .store-ledger { margin-top:14px; padding:15px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 2px 9px rgb(34 50 32 / 4%); }
+    .ledger-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:12px; }
+    .store-expense-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:10px; }
+    .ledger-heading h2 { margin:0; font-size:1.05rem; }
+    .ledger-heading strong { white-space:nowrap; }
+    .ledger-help { margin:6px 0 12px; color:var(--muted); font-size:.86rem; }
+    .ledger-form { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(135px,.55fr) minmax(0,1fr) minmax(150px,.9fr) auto; align-items:end; gap:10px; }
+    .store-expense-list { display:grid; gap:8px; margin:12px 0 0; padding:0; list-style:none; }
+    .store-expense-entry { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:12px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+    .store-expense-entry strong,.store-expense-entry span { display:block; overflow-wrap:anywhere; }
+    .store-expense-attachment { display:inline-block; margin-top:5px; color:var(--accent); font-weight:600; }
+    .store-expense-entry span { color:var(--muted); font-size:.84rem; }
+    .store-expense-entry .ledger-amount { white-space:nowrap; color:var(--ink); font-weight:700; }
+    .notice { padding:11px 14px; margin:0 0 15px; border-color:var(--warning-line); background:var(--warning); color:#564719; font-size:.88rem; }
+    .filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,.7fr) auto auto; align-items:end; gap:12px; padding:15px; }
+    .payroll-summary { margin-top:14px; padding:15px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 2px 9px rgb(34 50 32 / 4%); }
+    .summary-heading { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+    .summary-heading h2 { margin:0; font-size:1.05rem; }
+    .summary-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:9px; }
+    .summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-top:13px; }
+    .summary-tile { min-width:0; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:#fbfcfa; }
+    .summary-tile span,.summary-tile strong { display:block; overflow-wrap:anywhere; }
+    .summary-tile span { color:var(--muted); font-size:.82rem; }
+    .summary-tile strong { margin-top:3px; font-size:1.08rem; }
+    .summary-staff-list { display:grid; gap:9px; margin:13px 0 0; padding:0; list-style:none; }
+    .summary-staff-entry { padding:12px; border:1px solid var(--line); border-radius:11px; background:#fff; }
+    .summary-staff-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .summary-staff-heading strong,.summary-staff-heading span { display:block; overflow-wrap:anywhere; }
+    .summary-staff-heading span { color:var(--muted); font-size:.84rem; }
+    .summary-badge { flex:0 0 auto; padding:3px 8px; border-radius:999px; background:#e8f2e5; color:#355b2e; font-size:.78rem; font-weight:700; }
+    .summary-badge.pending { background:#fff1dc; color:#704f17; }
+    .summary-staff-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 12px; margin-top:10px; }
+    .summary-staff-metrics div { min-width:0; }
+    .summary-staff-metrics span,.summary-staff-metrics strong { display:block; overflow-wrap:anywhere; }
+    .summary-staff-metrics span { color:var(--muted); font-size:.79rem; }
+    .summary-staff-metrics strong { font-size:.94rem; }
+    .button { min-height:42px; padding:9px 15px; border:0; border-radius:9px; background:var(--accent); color:white; font-weight:700; }
+    a.button { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+    a.button[aria-disabled="true"] { cursor:not-allowed; opacity:.55; pointer-events:none; }
+    .button.secondary { border:1px solid var(--line); background:#fff; color:var(--ink); }
+    .button.danger { border:1px solid #f0c8c8; background:#fff; color:var(--danger); }
+    .button:disabled { cursor:wait; opacity:.55; }
+    .status { min-height:1.5em; margin:12px 2px; color:var(--muted); font-size:.9rem; }
+    .status.error { color:var(--danger); }
+    .daily-expense { margin-top:14px; padding:15px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 2px 9px rgb(34 50 32 / 4%); }
+    .expense-calendar-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 14px; }
+    .expense-calendar-title { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
+    .expense-view-controls { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-top:12px; }
+    .expense-view-controls label { min-width:min(220px,100%); color:#354235; font-size:.95rem; }
+    .expense-calendar-month { padding:4px 10px; border-radius:999px; background:#e4efdf; color:#24451e; font-size:1.08rem; font-weight:800; }
+    .expense-calendar-heading p { margin:0; color:#354235; font-size:1rem; }
+    .expense-calendar-weekdays,.expense-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:7px; margin:12px 0 0; padding:0; list-style:none; }
+    .expense-calendar-weekdays li { min-width:0; color:#263328; font-size:1.1rem; font-weight:800; text-align:center; }
+    .expense-calendar-date { min-width:0; }
+    .expense-calendar-day { display:grid; align-content:space-between; justify-items:start; width:100%; min-width:0; min-height:88px; padding:8px; border:1px solid #c7d2c5; border-radius:10px; background:#fff; color:#202a21; text-align:left; }
+    .expense-calendar-day[data-expense-count="0"] { align-content:center; justify-items:center; }
+    .expense-calendar-day[aria-pressed="true"] { border:2px solid #355e2c; background:#dfecd9; box-shadow:inset 0 0 0 1px #355e2c; }
+    .expense-calendar-day:disabled { cursor:default; color:#354235; border-color:#bac6b9; background:#f2f5f1; }
+    .expense-calendar-day:focus-visible { outline:3px solid #a8c696; outline-offset:2px; }
+    .expense-calendar-date-number { font-size:1.25rem; font-weight:850; }
+    .expense-calendar-date-count { display:inline-flex; align-items:center; min-height:25px; padding:1px 5px; border-radius:999px; background:#e4efdf; color:#24451e; font-size:1rem; font-weight:850; }
+    .expense-calendar-day:disabled .expense-calendar-date-count { background:#e5eae4; color:#354235; font-weight:750; }
+    .expense-calendar-blank { min-height:1px; }
+    .expense-list { display:grid; gap:9px; margin:14px 0 0; padding:0; list-style:none; }
+    .expense-dialog { width:min(960px,calc(100vw - 24px)); max-width:960px; max-height:calc(100dvh - 24px); margin:auto; padding:16px; border:1px solid var(--line); border-radius:16px; color:var(--ink); background:var(--surface); box-shadow:0 16px 52px rgb(24 35 25 / 22%); }
+    .expense-dialog::backdrop { background:rgb(24 35 25 / 48%); }
+    .expense-dialog-heading { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 0 10px; background:var(--surface); }
+    .expense-dialog-heading h3 { margin:0; font-size:1.2rem; }
+    .expense-dialog-close { flex:0 0 auto; min-width:84px; }
+    .expense-dialog .status { margin:0 0 10px; }
+    .expense-dialog .expense-list { max-height:calc(85vh - 100px); overflow:auto; overscroll-behavior:contain; }
+    .expense-entry { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(145px,.6fr) minmax(170px,.8fr) auto; align-items:center; gap:12px; padding:13px 15px; }
+    .entry-context strong,.entry-context span { display:block; overflow-wrap:anywhere; }
+    .entry-context span { color:var(--muted); font-size:.86rem; }
+    .daily-expense label,.daily-expense .entry-context span,.daily-expense .status { color:#354235; }
+    .daily-expense label,.daily-expense .entry-context span { font-size:.95rem; font-weight:650; }
+    .entry-actions { display:flex; flex-wrap:wrap; gap:7px; }
+    .entry-actions .button { min-height:38px; padding:7px 11px; }
+    .empty { padding:24px 14px; color:var(--muted); text-align:center; border:1px dashed #cfd8cb; border-radius:12px; background:#fff; }
+    .daily-expense .status { font-size:1rem; }
+    @media(max-width:680px) { .shell { padding:0 12px 30px; } header { align-items:flex-start; flex-direction:column; padding-top:17px; } .filters { grid-template-columns:1fr; padding:12px; } .filters .button { width:100%; } .payroll-summary,.store-ledger,.daily-expense { padding:12px; } .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .summary-staff-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .ledger-form { grid-template-columns:1fr; } .ledger-form .button { width:100%; } .store-expense-entry { grid-template-columns:minmax(0,1fr) auto; } .store-expense-entry .ledger-amount { grid-column:2; grid-row:1; } .store-expense-entry .button { grid-column:1/-1; width:100%; } .expense-calendar-weekdays,.expense-calendar { gap:4px; } .expense-calendar-day { justify-items:center; min-height:68px; padding:5px 2px; text-align:center; } .expense-calendar-date-count { font-size:.95rem; } .expense-entry { grid-template-columns:1fr; padding:12px; } .entry-context,.memo-label,.entry-actions { grid-column:1/-1; } .entry-actions .button { flex:1; } .expense-dialog { width:calc(100vw - 20px); max-height:calc(100dvh - 20px); padding:12px; } .expense-dialog-heading { align-items:flex-start; } .expense-dialog .expense-list { max-height:calc(100dvh - 130px); } }
+    @media(max-width:380px) { .summary-grid,.summary-staff-metrics { grid-template-columns:1fr; } .summary-heading { align-items:flex-start; flex-direction:column; } .expense-calendar-weekdays,.expense-calendar { gap:2px; } .expense-calendar-weekdays li { font-size:1rem; } .expense-calendar-day { min-height:62px; padding:4px 1px; } .expense-calendar-date-number { font-size:1.1rem; } .expense-calendar-date-count { font-size:.86rem; } .entry-actions { grid-column:auto; } }
+  </style>
+  <link rel="stylesheet" href="/admin-shell.css">
+</head>
+<body>
+  <div class="shell app-shell admin-shell">
+    <header class="app-header">
+      <h1>PalLog 管理者 <span class="page-name">給与</span></h1>
+      <nav class="user-badge" aria-label="管理者メニュー">
+        <a href="/">スタッフ画面を見る</a>
+        <a href="/admin/help">ヘルプ・運用手順</a>
+        <details class="admin-tools-menu">
+          <summary>管理ツール</summary>
+          <div class="admin-tools-list">
+            <a href="/admin/migration">データ移行</a>
+            <a href="/admin/settings">全社設定</a>
+            <a href="/admin/settings/staff">スタッフ設定</a>
+            <a href="/admin/audit">操作履歴</a>
+          </div>
+        </details>
+        <button class="button secondary" type="button" data-admin-logout>ログアウト</button>
+      </nav>
+    </header>
+    <nav class="tab-bar top-bar admin-tabs" aria-label="管理者の主な画面">
+      <a href="/admin/shifts" class="confirmed-shift-link" data-admin-tab="confirmed-shifts"><span class="tab-icon" aria-hidden="true">👁️</span>確定シフト</a>
+      <a href="/admin" data-admin-tab="shift"><span class="tab-icon" aria-hidden="true">✏️</span>シフト作成</a>
+      <a href="/admin/attendance" data-admin-tab="attendance"><span class="tab-icon" aria-hidden="true">⏱️</span>勤怠</a>
+      <a href="/admin/settings/staff" data-admin-tab="staff"><span class="tab-icon" aria-hidden="true">👥</span>スタッフ</a>
+      <a href="/admin/payroll" data-admin-tab="payroll" aria-current="page"><span class="tab-icon" aria-hidden="true">💴</span>給与</a>
+    </nav>
+    <p class="notice" hidden>開発中の画面です。業務機能の移植と確認が終わるまでは、実運用へ公開しないでください。</p>
+    <section class="filters" aria-label="給与と費用の表示条件">
+      <label for="store-select">店舗
+        <select id="store-select" required><option value="">店舗を読み込み中…</option></select>
+      </label>
+      <label for="target-month">対象月
+        <input id="target-month" type="month" required>
+      </label>
+      <button id="refresh" class="button" type="button">表示を更新</button>
+      <button id="payroll-recompute" class="button secondary" type="button" disabled>この店舗・月を再計算</button>
+    </section>
+    <section class="payroll-summary" id="payroll-summary" aria-labelledby="payroll-summary-heading">
+      <div class="summary-heading">
+        <h2 id="payroll-summary-heading">店舗別月次給与サマリー</h2>
+        <div class="summary-actions">
+          <strong id="payroll-summary-scope">店舗と月を選択してください。</strong>
+          <a id="payroll-export-csv" class="button secondary" aria-disabled="true">給与CSV</a>
+          <button id="payroll-lock-toggle" class="button secondary" type="button" disabled>この月を確定</button>
+        </div>
+      </div>
+      <p id="payroll-amount-scope-note" class="status">PalLogの給与は控除前の参考額です。所得税・住民税・社会保険料などを含む確定給与や手取り額ではありません。</p>
+      <p class="status" id="payroll-summary-status" role="status" aria-live="polite">店舗と月を選択してください。</p>
+      <div class="summary-grid" id="payroll-summary-totals" aria-live="polite">
+        <div class="summary-tile"><span>対象スタッフ</span><strong data-summary="staffCount">—</strong></div>
+        <div class="summary-tile"><span>総実働時間</span><strong data-summary="workedMinutes">—</strong></div>
+        <div class="summary-tile"><span>総深夜時間</span><strong data-summary="nightMinutes">—</strong></div>
+        <div class="summary-tile"><span>総残業時間</span><strong data-summary="overtimeMinutes">—</strong></div>
+        <div class="summary-tile"><span>給与</span><strong data-summary="payrollTotalYen">—</strong></div>
+        <div class="summary-tile"><span>交通費</span><strong data-summary="transportCostYen">—</strong></div>
+        <div class="summary-tile"><span>日別その他費用</span><strong data-summary="dailyOtherExpenseYen">—</strong></div>
+        <div class="summary-tile"><span>店舗月額経費</span><strong data-summary="storeExpenseYen">—</strong></div>
+        <div class="summary-tile"><span>実質時給換算</span><strong data-summary="effectiveHourlyWageYen">—</strong></div>
+        <div class="summary-tile"><span>総支出</span><strong data-summary="grandTotalYen">—</strong></div>
+      </div>
+      <ul class="summary-staff-list" id="payroll-summary-staff" aria-live="polite" aria-busy="false">
+        <li class="empty">店舗と月を選択してください。</li>
+      </ul>
+    </section>
+    <section class="store-ledger" aria-labelledby="store-expense-heading">
+      <div class="ledger-heading">
+        <h2 id="store-expense-heading">店舗月額経費</h2>
+        <div class="store-expense-actions">
+          <a id="store-expense-export-csv" class="button secondary" aria-disabled="true">店舗経費CSV</a>
+          <strong id="store-expense-total">合計 —</strong>
+        </div>
+      </div>
+      <p class="ledger-help">家賃・光熱費など、スタッフ個人の勤怠に紐づかない費用を店舗と月ごとに記録します。</p>
+      <form id="store-expense-form" class="ledger-form">
+        <label for="store-expense-label">項目名
+          <input id="store-expense-label" type="text" maxlength="200" autocomplete="off" required>
+        </label>
+        <label for="store-expense-amount">金額（円）
+          <input id="store-expense-amount" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric" required>
+        </label>
+        <label for="store-expense-note">メモ
+          <input id="store-expense-note" type="text" maxlength="500" autocomplete="off">
+        </label>
+        <label for="store-expense-attachment">領収書（任意・10 MiBまで）
+          <input id="store-expense-attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+        </label>
+        <button id="store-expense-add" class="button" type="submit" disabled>追加</button>
+      </form>
+      <p class="status" id="store-expense-status" role="status" aria-live="polite">店舗と月を選択してください。</p>
+      <ul class="store-expense-list" id="store-expense-list" aria-live="polite" aria-busy="false">
+        <li class="empty">店舗と月を選択してください。</li>
+      </ul>
+    </section>
+    <section class="daily-expense" id="daily-expense-section" aria-labelledby="daily-expense-heading">
+      <div class="expense-calendar-heading">
+        <div class="expense-calendar-title">
+          <h2 id="daily-expense-heading">日別その他費用</h2>
+          <strong class="expense-calendar-month" id="expense-calendar-month">対象月を選択してください。</strong>
+        </div>
+        <p id="expense-calendar-help">日付を選ぶと、その日のスタッフ別費用を表示します。</p>
+      </div>
+      <div class="expense-view-controls" aria-label="その他費用カレンダーの表示方法">
+        <label for="expense-view-mode">表示方法
+          <select id="expense-view-mode">
+            <option value="date">日付から見る</option>
+            <option value="person">人から見る</option>
+          </select>
+        </label>
+        <label id="expense-staff-filter" for="expense-staff-select" hidden>スタッフ
+          <select id="expense-staff-select" disabled><option value="">スタッフを選択してください</option></select>
+        </label>
+      </div>
+      <ol class="expense-calendar-weekdays" id="expense-calendar-weekdays" aria-hidden="true">
+        <li>月</li><li>火</li><li>水</li><li>木</li><li>金</li><li>土</li><li>日</li>
+      </ol>
+      <ol class="expense-calendar" id="expense-calendar" role="group" aria-label="日別その他費用カレンダー" aria-busy="false"></ol>
+      <p class="status" id="page-status" role="status" aria-live="polite">店舗と月を選択してください。</p>
+      <dialog class="expense-dialog" id="expense-date-dialog" aria-labelledby="expense-date-dialog-title">
+        <div class="expense-dialog-heading">
+          <h3 id="expense-date-dialog-title">対象日を選択してください。</h3>
+          <button class="button secondary expense-dialog-close" id="close-expense-dialog" type="button">閉じる</button>
+        </div>
+        <p class="status" id="expense-dialog-status" role="status" aria-live="polite"></p>
+        <ul class="expense-list" id="expense-list" aria-live="polite" aria-busy="false">
+          <li class="empty">日付を選択してください。</li>
+        </ul>
+      </dialog>
+    </section>
+  </div>
+  <script>
+    (() => {
+      const $ = (selector) => document.querySelector(selector);
+      const storeSelect = $('#store-select');
+      const monthInput = $('#target-month');
+      const status = $('#page-status');
+      const list = $('#expense-list');
+      const expenseCalendar = $('#expense-calendar');
+      const expenseCalendarMonth = $('#expense-calendar-month');
+      const expenseViewMode = $('#expense-view-mode');
+      const expenseStaffFilter = $('#expense-staff-filter');
+      const expenseStaffSelect = $('#expense-staff-select');
+      const dailyExpenseHeading = $('#daily-expense-heading');
+      const expenseCalendarHelp = $('#expense-calendar-help');
+      const expenseDialog = $('#expense-date-dialog');
+      const expenseDialogTitle = $('#expense-date-dialog-title');
+      const expenseDialogStatus = $('#expense-dialog-status');
+      const storeExpenseStatus = $('#store-expense-status');
+      const storeExpenseList = $('#store-expense-list');
+      const storeExpenseTotal = $('#store-expense-total');
+      const storeExpenseExportLink = $('#store-expense-export-csv');
+      const storeExpenseForm = $('#store-expense-form');
+      const storeExpenseAdd = $('#store-expense-add');
+      const payrollSummaryStatus = $('#payroll-summary-status');
+      const payrollSummaryScope = $('#payroll-summary-scope');
+      const payrollSummaryStaff = $('#payroll-summary-staff');
+      const payrollRecomputeButton = $('#payroll-recompute');
+      const payrollLockToggleButton = $('#payroll-lock-toggle');
+      const payrollExportLink = $('#payroll-export-csv');
+      const yen = new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 });
+      let loadSequence = 0;
+      let selectedExpenseDate = null;
+      let currentExpenseEntries = [];
+      let storeExpenseLoadSequence = 0;
+      let payrollSummaryLoadSequence = 0;
+      let storeExpenseReport = null;
+      let payrollSummaryReport = null;
+      let payrollRecomputeBusy = false;
+      let payrollLockBusy = false;
+
+      class ApiError extends Error {
+        constructor(statusCode, message) { super(message); this.statusCode = statusCode; }
+      }
+
+      async function api(url, options = {}) {
+        const method = (options.method || 'GET').toUpperCase();
+        const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+        const headers = { ...(options.body && !isFormData ? { 'content-type': 'application/json' } : {}), ...options.headers };
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (csrf) headers['x-csrf-token'] = decodeURIComponent(csrf);
+        }
+        const response = await fetch(url, { ...options, credentials: 'same-origin', headers });
+        if (response.status === 401) { window.location.assign('/login'); throw new ApiError(401, 'ログインしてください。'); }
+        if (!response.ok) {
+          let message = '';
+          try { const body = await response.json(); if (typeof body.error === 'string') message = body.error; } catch (_) {}
+          throw new ApiError(response.status, message);
+        }
+        if (response.status === 204) return null;
+        return response.json();
+      }
+
+      function showStatus(message, error = false) {
+        status.textContent = message;
+        status.classList.toggle('error', error);
+        if (expenseDialog.open) {
+          expenseDialogStatus.textContent = message;
+          expenseDialogStatus.classList.toggle('error', error);
+        }
+      }
+
+      function updatePayrollExportLink() {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        const summary = payrollSummaryReport;
+        const ordinarySnapshot = summary?.storeId === storeId
+          && summary?.targetMonth === month
+          && summary?.provenance === 'attendance_snapshot';
+        if (ordinarySnapshot && storeId && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+          payrollExportLink.href = `/api/admin/stores/${encodeURIComponent(storeId)}/exports/payroll.csv?month=${encodeURIComponent(month)}`;
+          payrollExportLink.removeAttribute('aria-disabled');
+        } else {
+          payrollExportLink.removeAttribute('href');
+          payrollExportLink.setAttribute('aria-disabled', 'true');
+        }
+      }
+
+      function updateStoreExpenseExportLink() {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        if (storeId && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+          storeExpenseExportLink.href = `/api/admin/stores/${encodeURIComponent(storeId)}/exports/store-expenses.csv?month=${encodeURIComponent(month)}`;
+          storeExpenseExportLink.removeAttribute('aria-disabled');
+        } else {
+          storeExpenseExportLink.removeAttribute('href');
+          storeExpenseExportLink.setAttribute('aria-disabled', 'true');
+        }
+      }
+
+      function errorMessage(error) {
+        if (error instanceof ApiError && error.statusCode === 409) return '給与締め済み、または退勤前のため変更できません。';
+        if (error instanceof ApiError && error.statusCode === 400) return '費用は0円以上の整数、メモは500文字以内で入力してください。';
+        if (error instanceof ApiError && error.statusCode === 404) return '対象の勤怠または費用が見つかりません。';
+        return '費用を保存できませんでした。通信状態を確認して再試行してください。';
+      }
+
+      function storeExpenseErrorMessage(error) {
+        if (error instanceof ApiError && error.statusCode === 409) return '給与締め済みの月は店舗経費を変更できません。';
+        if (error instanceof ApiError && error.statusCode === 403) return '添付を保存するには、この店舗への所属と管理者権限が必要です。';
+        if (error instanceof ApiError && error.statusCode === 413) return '添付は10 MiB以下のPDF・JPEG・PNGを選択してください。';
+        if (error instanceof ApiError && error.statusCode === 400) return '対象月、項目名、金額、メモ、添付ファイルを確認してください。';
+        if (error instanceof ApiError && error.statusCode === 404) return '選択した店舗または店舗経費が見つかりません。';
+        return '店舗経費を保存できませんでした。通信状態を確認して再試行してください。';
+      }
+
+      function showStoreExpenseStatus(message, error = false) {
+        storeExpenseStatus.textContent = message;
+        storeExpenseStatus.classList.toggle('error', error);
+      }
+
+      function getCalendarEntries(entries = currentExpenseEntries) {
+        if (expenseViewMode.value !== 'person') return entries;
+        const staffId = expenseStaffSelect.value;
+        return staffId ? entries.filter(({ person }) => person.staffId === staffId) : [];
+      }
+
+      function updateExpenseStaffOptions(entries) {
+        const previousStaffId = expenseStaffSelect.value;
+        const staffById = new Map();
+        for (const { person } of entries) {
+          if (!staffById.has(person.staffId)) staffById.set(person.staffId, person.staffName);
+        }
+        expenseStaffSelect.replaceChildren();
+        if (!staffById.size) {
+          const option = document.createElement('option');
+          option.value = '';
+          option.textContent = '対象スタッフがいません';
+          expenseStaffSelect.append(option);
+          expenseStaffSelect.disabled = true;
+          return;
+        }
+        for (const [staffId, staffName] of staffById) {
+          const option = document.createElement('option');
+          option.value = staffId;
+          option.textContent = staffName;
+          expenseStaffSelect.append(option);
+        }
+        expenseStaffSelect.disabled = false;
+        expenseStaffSelect.value = staffById.has(previousStaffId) ? previousStaffId : staffById.keys().next().value;
+      }
+
+      function renderExpenseView(entries = currentExpenseEntries, month = monthInput.value) {
+        const personMode = expenseViewMode.value === 'person';
+        const selectedStaff = personMode
+          ? entries.find(({ person }) => person.staffId === expenseStaffSelect.value)?.person
+          : null;
+        expenseStaffFilter.hidden = !personMode;
+        dailyExpenseHeading.textContent = personMode ? '人別その他費用' : '日別その他費用';
+        expenseCalendarHelp.textContent = personMode
+          ? 'スタッフを選び、日付を選ぶと、その人の費用を表示します。'
+          : '日付を選ぶと、その日のスタッフ別費用を表示します。';
+        expenseCalendar.setAttribute('aria-label', personMode && selectedStaff
+          ? `${selectedStaff.staffName}のその他費用カレンダー`
+          : personMode ? '人別その他費用カレンダー' : '日別その他費用カレンダー');
+        const visibleEntries = getCalendarEntries(entries);
+        renderExpenseCalendar(visibleEntries, month);
+        renderSelectedExpenseEntries(visibleEntries);
+      }
+
+      function showPayrollSummaryStatus(message, error = false) {
+        payrollSummaryStatus.textContent = message;
+        payrollSummaryStatus.classList.toggle('error', error);
+      }
+
+      function formatMinutes(value) {
+        if (value === null || value === undefined) return '—';
+        const minutes = Math.round(value);
+        return `${Math.floor(minutes / 60)}時間${minutes % 60}分`;
+      }
+
+      function isSafeYen(value) {
+        return Number.isSafeInteger(value) && value >= 0;
+      }
+
+      function isNullableYen(value) {
+        return value === null || isSafeYen(value);
+      }
+
+      function isNonnegativeNumber(value) {
+        return Number.isFinite(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
+      }
+
+      function isNullableNumber(value) {
+        return value === null || isNonnegativeNumber(value);
+      }
+
+      function sumNullable(values) {
+        if (values.some((value) => value === null)) return null;
+        return values.reduce((sum, value) => sum + value, 0);
+      }
+
+      function equalNullableNumber(left, right) {
+        if (left === null || right === null) return left === right;
+        return Math.abs(left - right) < 0.000001;
+      }
+
+      function validatePayrollSummary(summary, storeId, month) {
+        if (!summary || summary.storeId !== storeId || !summary.storeName || summary.targetMonth !== month || typeof summary.isLocked !== 'boolean' || !['attendance_snapshot', 'migration_archive'].includes(summary.provenance) || !Array.isArray(summary.staff) || !summary.totals) {
+          throw new Error('給与サマリーの対象店舗・月または形式が一致しません。');
+        }
+        const total = summary.totals;
+        if (total.staffCount !== summary.staff.length || !isNullableNumber(total.workedMinutes) || !isNullableNumber(total.nightMinutes) || !isNullableNumber(total.overtimeMinutes) || !isNullableYen(total.payrollTotalYen) || !isNullableNumber(total.transportCostYen) || !isSafeYen(total.dailyOtherExpenseYen) || !isSafeYen(total.storeExpenseYen) || !isNullableNumber(total.grandTotalYen)) {
+          throw new Error('給与サマリーの合計値が正しくありません。');
+        }
+        let dailyOtherTotal = 0;
+        for (const person of summary.staff) {
+          if (!person || typeof person.staffId !== 'string' || !person.staffId || typeof person.staffName !== 'string' || !person.staffName || !['calculated', 'pending'].includes(person.payrollStatus) || !Number.isSafeInteger(person.attendanceCount) || person.attendanceCount < 0 || !Number.isSafeInteger(person.pendingCount) || person.pendingCount < 0 || person.pendingCount > person.attendanceCount || !isNullableNumber(person.workedMinutes) || !isNullableNumber(person.nightMinutes) || !isNullableNumber(person.overtimeMinutes) || !isNullableYen(person.payrollTotalYen) || !isNullableNumber(person.transportCostYen) || !isSafeYen(person.dailyOtherExpenseYen) || !isNullableNumber(person.grandTotalYen)) {
+            throw new Error('スタッフ給与サマリーの形式が正しくありません。');
+          }
+          const archived = summary.provenance === 'migration_archive';
+          if (archived
+            ? typeof person.sourceLocked !== 'boolean' || person.payrollStatus !== 'calculated' || person.pendingCount !== 0
+            : person.sourceLocked !== null && person.sourceLocked !== undefined) {
+            throw new Error('スタッフ給与サマリーの移行元の締め状態が正しくありません。');
+          }
+          if (person.payrollStatus === 'pending' && (person.pendingCount === 0 || person.workedMinutes !== null || person.nightMinutes !== null || person.overtimeMinutes !== null || person.payrollTotalYen !== null || person.grandTotalYen !== null)) {
+            throw new Error('未計算スタッフの給与が確定値として返されています。');
+          }
+          if (person.payrollStatus === 'calculated' && (person.pendingCount !== 0 || person.workedMinutes === null || person.nightMinutes === null || person.overtimeMinutes === null || person.payrollTotalYen === null)) {
+            throw new Error('給与計算済みスタッフの内訳が不足しています。');
+          }
+          const personGrand = person.payrollTotalYen === null || person.transportCostYen === null
+            ? null
+            : person.payrollTotalYen + person.transportCostYen + person.dailyOtherExpenseYen;
+          if (!equalNullableNumber(person.grandTotalYen, personGrand)) throw new Error('スタッフ別総額が内訳と一致しません。');
+          dailyOtherTotal += person.dailyOtherExpenseYen;
+          if (!Number.isSafeInteger(dailyOtherTotal)) throw new Error('日別経費の合計が安全な範囲を超えています。');
+        }
+        const expected = {
+          workedMinutes: sumNullable(summary.staff.map((person) => person.workedMinutes)),
+          nightMinutes: sumNullable(summary.staff.map((person) => person.nightMinutes)),
+          overtimeMinutes: sumNullable(summary.staff.map((person) => person.overtimeMinutes)),
+          payrollTotalYen: sumNullable(summary.staff.map((person) => person.payrollTotalYen)),
+          transportCostYen: sumNullable(summary.staff.map((person) => person.transportCostYen)),
+          dailyOtherExpenseYen: dailyOtherTotal,
+        };
+        if (!equalNullableNumber(total.workedMinutes, expected.workedMinutes) || !equalNullableNumber(total.nightMinutes, expected.nightMinutes) || !equalNullableNumber(total.overtimeMinutes, expected.overtimeMinutes) || total.payrollTotalYen !== expected.payrollTotalYen || !equalNullableNumber(total.transportCostYen, expected.transportCostYen) || total.dailyOtherExpenseYen !== expected.dailyOtherExpenseYen) {
+          throw new Error('店舗合計がスタッフ別内訳と一致しません。');
+        }
+        const expectedGrand = expected.payrollTotalYen === null || expected.transportCostYen === null
+          ? null
+          : expected.payrollTotalYen + expected.transportCostYen + expected.dailyOtherExpenseYen + total.storeExpenseYen;
+        if (!equalNullableNumber(total.grandTotalYen, expectedGrand)) throw new Error('総支出が給与・経費の合計と一致しません。');
+        return summary;
+      }
+
+      function summaryValue(selector, value, formatter) {
+        const target = document.querySelector(`[data-summary="${selector}"]`);
+        target.textContent = value === null || value === undefined ? '—' : formatter(value);
+      }
+
+      function renderPayrollSummary(summary) {
+        payrollSummaryReport = summary;
+        payrollSummaryScope.textContent = `${summary.storeName} (${summary.storeId}) · ${summary.targetMonth}`;
+        const totals = summary.totals;
+        summaryValue('staffCount', totals.staffCount, (value) => `${value}人`);
+        summaryValue('workedMinutes', totals.workedMinutes, formatMinutes);
+        summaryValue('nightMinutes', totals.nightMinutes, formatMinutes);
+        summaryValue('overtimeMinutes', totals.overtimeMinutes, formatMinutes);
+        summaryValue('payrollTotalYen', totals.payrollTotalYen, yen.format);
+        summaryValue('transportCostYen', totals.transportCostYen, yen.format);
+        summaryValue('dailyOtherExpenseYen', totals.dailyOtherExpenseYen, yen.format);
+        summaryValue('storeExpenseYen', totals.storeExpenseYen, yen.format);
+        const effectiveHourlyWage = totals.workedMinutes > 0 && totals.payrollTotalYen !== null && totals.transportCostYen !== null
+          ? Math.round((totals.payrollTotalYen + totals.transportCostYen + totals.dailyOtherExpenseYen) / (totals.workedMinutes / 60))
+          : null;
+        summaryValue('effectiveHourlyWageYen', effectiveHourlyWage, yen.format);
+        summaryValue('grandTotalYen', totals.grandTotalYen, yen.format);
+        payrollSummaryStaff.replaceChildren();
+        if (!summary.staff.length) {
+          const empty = document.createElement('li');
+          empty.className = 'empty';
+          empty.textContent = 'この店舗・月のスタッフはありません。';
+          payrollSummaryStaff.append(empty);
+        } else {
+          for (const person of summary.staff) payrollSummaryStaff.append(renderPayrollStaffSummary(person));
+        }
+        const pendingCount = summary.staff.reduce((sum, person) => sum + person.pendingCount, 0);
+        const state = summary.isLocked ? ' · 給与締め済み' : '';
+        showPayrollSummaryStatus(pendingCount > 0
+          ? `${summary.provenance === 'migration_archive' ? '移行データ：保存された給与を表示しています。再計算できません。 · ' : ''}${summary.targetMonth} · 給与計算が未完了 ${pendingCount}件です。金額と時間は未確定のため — 表示です。${state} · Rust側給与締め ${summary.isLocked ? '締め済み' : '未締め'}`
+          : `${summary.provenance === 'migration_archive' ? '移行データ：保存された給与を表示しています。再計算できません。 · ' : ''}${summary.targetMonth} · ${summary.staff.length}人の集計です。日別内訳と照合済みです。${state} · Rust側給与締め ${summary.isLocked ? '締め済み' : '未締め'}`);
+        updatePayrollActionButtons();
+        updatePayrollExportLink();
+      }
+
+      function renderPayrollStaffSummary(person) {
+        const item = document.createElement('li');
+        item.className = 'summary-staff-entry';
+        const heading = document.createElement('div');
+        heading.className = 'summary-staff-heading';
+        const identity = document.createElement('div');
+        const name = document.createElement('strong');
+        name.textContent = person.staffName;
+        const context = document.createElement('span');
+        const sourceLock = person.sourceLocked === null || person.sourceLocked === undefined
+          ? ''
+          : ` · 移行元の締め状態: ${person.sourceLocked ? '締め済み' : '未締め'}`;
+        context.textContent = `${person.staffId} · 勤怠${person.attendanceCount}件${person.pendingCount ? ` · 未計算${person.pendingCount}件` : ''}${sourceLock}`;
+        identity.append(name, context);
+        const badge = document.createElement('span');
+        badge.className = `summary-badge${person.payrollStatus === 'pending' ? ' pending' : ''}`;
+        badge.textContent = person.payrollStatus === 'pending'
+          ? '計算待ち'
+          : person.sourceLocked === null || person.sourceLocked === undefined ? '計算済み' : '移行保存';
+        heading.append(identity, badge);
+        const metrics = document.createElement('div');
+        metrics.className = 'summary-staff-metrics';
+        const values = [
+          ['実働', person.workedMinutes, formatMinutes],
+          ['深夜', person.nightMinutes, formatMinutes],
+          ['残業', person.overtimeMinutes, formatMinutes],
+          ['給与', person.payrollTotalYen, yen.format],
+          ['交通費', person.transportCostYen, yen.format],
+          ['日別その他費用', person.dailyOtherExpenseYen, yen.format],
+          ['給与・経費合計', person.grandTotalYen, yen.format],
+        ];
+        for (const [labelText, value, formatter] of values) {
+          const cell = document.createElement('div');
+          const label = document.createElement('span');
+          label.textContent = labelText;
+          const amount = document.createElement('strong');
+          amount.textContent = value === null || value === undefined ? '—' : formatter(value);
+          cell.append(label, amount);
+          metrics.append(cell);
+        }
+        item.append(heading, metrics);
+        return item;
+      }
+
+      function validateStoreExpenseReport(report, storeId, month) {
+        if (!report || report.storeId !== storeId || report.targetMonth !== month || typeof report.isLocked !== 'boolean' || !Array.isArray(report.expenses) || !Number.isSafeInteger(report.totalAmountYen) || report.totalAmountYen < 0) {
+          throw new Error('店舗経費一覧の形式が正しくありません。');
+        }
+        let total = 0;
+        for (const expense of report.expenses) {
+          if (!expense || typeof expense.expenseId !== 'string' || !expense.expenseId || expense.storeId !== storeId || expense.targetMonth !== month || typeof expense.label !== 'string' || !expense.label.trim() || !Number.isSafeInteger(expense.amountYen) || expense.amountYen < 0 || typeof expense.note !== 'string' || typeof expense.createdBy !== 'string' || typeof expense.createdAt !== 'string') {
+            throw new Error('店舗経費の形式が正しくありません。');
+          }
+          if (expense.attachmentId !== null && expense.attachmentId !== undefined) {
+            if (typeof expense.attachmentId !== 'string' || !expense.attachmentId || !['application/pdf', 'image/jpeg', 'image/png'].includes(expense.attachmentContentType) || !Number.isSafeInteger(expense.attachmentSizeBytes) || expense.attachmentSizeBytes < 1 || expense.attachmentSizeBytes > 10 * 1024 * 1024 || typeof expense.attachmentSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(expense.attachmentSha256) || typeof expense.attachmentUploadedBy !== 'string' || typeof expense.attachmentCreatedAt !== 'string') {
+              throw new Error('店舗経費の添付情報が正しくありません。');
+            }
+          }
+          total += expense.amountYen;
+          if (!Number.isSafeInteger(total)) throw new Error('店舗経費の合計が安全な範囲を超えています。');
+        }
+        if (total !== report.totalAmountYen) throw new Error('店舗経費の合計が一致しません。');
+        return report;
+      }
+
+      function renderStoreExpenseEntry(storeId, month, expense, locked) {
+        const item = document.createElement('li');
+        item.className = 'store-expense-entry';
+        const detail = document.createElement('div');
+        const label = document.createElement('strong');
+        label.textContent = expense.label;
+        const note = document.createElement('span');
+        const attachment = expense.attachmentId
+          ? ` · 添付 ${expense.attachmentContentType === 'application/pdf' ? 'PDF' : expense.attachmentContentType === 'image/jpeg' ? 'JPEG' : 'PNG'} · ${(expense.attachmentSizeBytes / (1024 * 1024)).toFixed(2)} MiB`
+          : '';
+        note.textContent = `${expense.note || 'メモなし'} · 登録 ${expense.createdAt}${attachment}`;
+        detail.append(label, note);
+        if (expense.attachmentId) {
+          const attachmentLink = document.createElement('a');
+          attachmentLink.className = 'store-expense-attachment';
+          attachmentLink.href = `/api/admin/stores/${encodeURIComponent(storeId)}/expense-attachments/${encodeURIComponent(expense.attachmentId)}`;
+          attachmentLink.textContent = '領収書をダウンロード';
+          detail.append(attachmentLink);
+        }
+        const amount = document.createElement('strong');
+        amount.className = 'ledger-amount';
+        amount.textContent = yen.format(expense.amountYen);
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'button danger'; remove.textContent = '削除'; remove.disabled = locked;
+        remove.setAttribute('aria-label', `${expense.label} ${yen.format(expense.amountYen)}を削除`);
+        remove.addEventListener('click', async () => {
+          if (!window.confirm(`${month}の「${expense.label}」${yen.format(expense.amountYen)}を削除しますか？`)) return;
+          remove.disabled = true;
+          try {
+            await api(`/api/admin/stores/${encodeURIComponent(storeId)}/expenses/${encodeURIComponent(expense.expenseId)}`, { method: 'DELETE' });
+            await loadStoreExpenses();
+            await loadPayrollSummary();
+            showStoreExpenseStatus(`${expense.label}を削除しました。合計 ${storeExpenseTotal.textContent.replace(/^合計 /, '')}`);
+          } catch (error) {
+            showStoreExpenseStatus(storeExpenseErrorMessage(error), true);
+            remove.disabled = false;
+          }
+        });
+        item.append(detail, amount, remove);
+        return item;
+      }
+
+      async function loadStoreExpenses() {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        const sequence = ++storeExpenseLoadSequence;
+        storeExpenseReport = null;
+        storeExpenseAdd.disabled = true;
+        if (!storeId || !/^\d{4}-\d{2}$/.test(month)) {
+          storeExpenseTotal.textContent = '合計 —';
+          storeExpenseList.replaceChildren();
+          showStoreExpenseStatus('店舗と月を選択してください。', true);
+          return;
+        }
+        storeExpenseList.setAttribute('aria-busy', 'true');
+        showStoreExpenseStatus('店舗経費を読み込んでいます…');
+        try {
+          const report = await api(`/api/admin/stores/${encodeURIComponent(storeId)}/expenses?month=${encodeURIComponent(month)}`);
+          if (sequence !== storeExpenseLoadSequence) return;
+          storeExpenseReport = validateStoreExpenseReport(report, storeId, month);
+          storeExpenseTotal.textContent = `合計 ${yen.format(report.totalAmountYen)}`;
+          storeExpenseList.replaceChildren();
+          if (!report.expenses.length) showEmptyStoreExpense('この月の店舗経費はありません。');
+          else for (const expense of report.expenses) storeExpenseList.append(renderStoreExpenseEntry(storeId, month, expense, report.isLocked));
+          storeExpenseAdd.disabled = report.isLocked;
+          showStoreExpenseStatus(`${month} · ${report.expenses.length}件${report.isLocked ? ' · 給与締め済み（閲覧のみ）' : ''}`);
+          verifyStoreExpenseAlignment();
+        } catch (error) {
+          if (sequence !== storeExpenseLoadSequence) return;
+          storeExpenseTotal.textContent = '合計 —';
+          showEmptyStoreExpense('店舗経費を読み込めませんでした。');
+          showStoreExpenseStatus(error instanceof ApiError ? storeExpenseErrorMessage(error) : '店舗経費一覧の形式が正しくありません。', true);
+        } finally {
+          if (sequence === storeExpenseLoadSequence) storeExpenseList.setAttribute('aria-busy', 'false');
+        }
+      }
+
+      function showEmptyStoreExpense(message) {
+        const empty = document.createElement('li');
+        empty.className = 'empty';
+        empty.textContent = message;
+        storeExpenseList.replaceChildren(empty);
+      }
+
+      function clearPayrollSummary(message) {
+        payrollSummaryReport = null;
+        payrollSummaryScope.textContent = '—';
+        for (const target of document.querySelectorAll('[data-summary]')) target.textContent = '—';
+        const empty = document.createElement('li');
+        empty.className = 'empty';
+        empty.textContent = message;
+        payrollSummaryStaff.replaceChildren(empty);
+        updatePayrollActionButtons();
+        updatePayrollExportLink();
+      }
+
+      function updateRecomputeButton() {
+        updatePayrollActionButtons();
+      }
+
+      function updatePayrollActionButtons() {
+        const summary = payrollSummaryReport;
+        const pendingCount = summary?.staff.reduce((sum, person) => sum + person.pendingCount, 0) ?? 0;
+        payrollRecomputeButton.disabled = payrollRecomputeBusy || !summary || summary.isLocked || summary.provenance === 'migration_archive';
+        payrollLockToggleButton.textContent = summary?.isLocked ? '確定を解除' : 'この月を確定';
+        payrollLockToggleButton.classList.toggle('danger', Boolean(summary?.isLocked));
+        payrollLockToggleButton.disabled = payrollLockBusy || !summary || (!summary.isLocked && pendingCount > 0);
+      }
+
+      function verifyStoreExpenseAlignment() {
+        if (!payrollSummaryReport || !storeExpenseReport || payrollSummaryReport.storeId !== storeExpenseReport.storeId || payrollSummaryReport.targetMonth !== storeExpenseReport.targetMonth) return true;
+        if (payrollSummaryReport.totals.storeExpenseYen !== storeExpenseReport.totalAmountYen || payrollSummaryReport.isLocked !== storeExpenseReport.isLocked) {
+          clearPayrollSummary('店舗経費と給与サマリーの読込結果が一致しません。表示を更新してください。');
+          showPayrollSummaryStatus('店舗経費の合計または締め状態が一致しないため、給与サマリーを表示できません。', true);
+          return false;
+        }
+        return true;
+      }
+
+      async function loadPayrollSummary() {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        const sequence = ++payrollSummaryLoadSequence;
+        clearPayrollSummary('給与サマリーを読み込んでいます…');
+        payrollSummaryStaff.setAttribute('aria-busy', 'true');
+        if (!storeId || !/^\d{4}-\d{2}$/.test(month)) {
+          showPayrollSummaryStatus('店舗と月を選択してください。', true);
+          payrollSummaryStaff.setAttribute('aria-busy', 'false');
+          return false;
+        }
+        payrollSummaryScope.textContent = `${storeId} · ${month}`;
+        showPayrollSummaryStatus('給与サマリーを読み込んでいます…');
+        try {
+          const summary = validatePayrollSummary(
+            await api(`/api/admin/stores/${encodeURIComponent(storeId)}/payroll-summary?month=${encodeURIComponent(month)}`),
+            storeId,
+            month,
+          );
+          if (sequence !== payrollSummaryLoadSequence) return false;
+          renderPayrollSummary(summary);
+          return verifyStoreExpenseAlignment();
+        } catch (error) {
+          if (sequence !== payrollSummaryLoadSequence) return false;
+          clearPayrollSummary('給与サマリーを読み込めませんでした。');
+          showPayrollSummaryStatus(error instanceof ApiError && error.statusCode === 400
+            ? '対象月または店舗の形式を確認してください。'
+            : error instanceof ApiError && error.statusCode === 404
+              ? '対象店舗が見つかりません。'
+              : error instanceof ApiError
+                ? '給与サマリーを読み込めませんでした。計算内容または通信状態を確認してください。'
+                : error.message || '給与サマリーの形式が正しくありません。', true);
+          return false;
+        } finally {
+          if (sequence === payrollSummaryLoadSequence) payrollSummaryStaff.setAttribute('aria-busy', 'false');
+        }
+      }
+
+      function payrollRecomputeErrorMessage(error) {
+        if (error instanceof ApiError && error.statusCode === 409) return '再計算に失敗しました。給与締め済み、時給未登録、または対象勤怠の競合を確認してください。';
+        if (error instanceof ApiError && error.statusCode === 400) return '再計算に失敗しました。選択中の店舗と対象月を確認してください。';
+        if (error instanceof ApiError && error.statusCode === 404) return '再計算に失敗しました。店舗または対象月の勤怠が見つかりません。';
+        return '再計算に失敗しました。給与内訳は更新できていない可能性があります。通信状態を確認してください。';
+      }
+
+      async function recomputePayroll() {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        const summary = payrollSummaryReport;
+        if (!storeId || !/^\d{4}-\d{2}$/.test(month) || !summary || summary.storeId !== storeId || summary.targetMonth !== month) {
+          showPayrollSummaryStatus('選択中の店舗・月のサマリーを読み込んでから再計算してください。', true);
+          return;
+        }
+        if (summary.isLocked) {
+          showPayrollSummaryStatus('給与締め済みの月は再計算できません。', true);
+          updateRecomputeButton();
+          return;
+        }
+        if (summary.provenance === 'migration_archive') {
+          showPayrollSummaryStatus('移行データの給与は再計算できません。保存された金額を確認してください。', true);
+          updateRecomputeButton();
+          return;
+        }
+        const selectedStore = storeSelect.selectedOptions[0]?.textContent || storeId;
+        if (!window.confirm(`店舗「${selectedStore}」(${storeId})・${month}の給与内訳を再計算します。出退勤時刻は変更されません。よろしいですか？`)) return;
+        payrollRecomputeBusy = true;
+        updateRecomputeButton();
+        showPayrollSummaryStatus(`${storeId} · ${month}の給与を再計算しています…`);
+        try {
+          const result = await api(`/api/admin/stores/${encodeURIComponent(storeId)}/payroll/recompute/${encodeURIComponent(month)}`, { method: 'POST' });
+          if (!result || result.storeId !== storeId || result.targetMonth !== month || !Number.isSafeInteger(result.recomputedCount) || result.recomputedCount < 0) {
+            throw new Error('再計算結果の対象店舗・月または件数が一致しません。');
+          }
+          const sameSelection = storeSelect.value === storeId && monthInput.value === month;
+          if (!sameSelection) {
+            await loadReports();
+            showPayrollSummaryStatus(`${storeId} · ${month}の給与を${result.recomputedCount}件再計算しました。現在の選択条件は変更されています。`);
+            return;
+          }
+          const [summaryLoaded] = await Promise.all([loadPayrollSummary(), loadAttendance(), loadStoreExpenses()]);
+          if (summaryLoaded) showPayrollSummaryStatus(`${storeId} · ${month}の給与内訳を${result.recomputedCount}件再計算し、集計を再読込しました。`);
+          else showPayrollSummaryStatus('再計算は完了しましたが、サマリーの再読込に失敗しました。表示を更新してください。', true);
+        } catch (error) {
+          showPayrollSummaryStatus(error instanceof ApiError ? payrollRecomputeErrorMessage(error) : `再計算に失敗しました。${error.message || '結果を確認できません。'}`, true);
+        } finally {
+          payrollRecomputeBusy = false;
+          updateRecomputeButton();
+        }
+      }
+
+      async function togglePayrollLock() {
+        const summary = payrollSummaryReport;
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        if (!summary || summary.storeId !== storeId || summary.targetMonth !== month) {
+          showPayrollSummaryStatus('選択中の店舗・月のサマリーを読み込んでから操作してください。', true);
+          return;
+        }
+        const unlocking = summary.isLocked;
+        const selectedStore = storeSelect.selectedOptions[0]?.textContent || storeId;
+        let reason;
+        if (unlocking) {
+          reason = window.prompt(`${selectedStore} (${storeId})・${month}の給与確定を解除する理由を入力してください。`);
+          if (reason === null) return;
+          if (!reason.trim()) {
+            showPayrollSummaryStatus('確定解除には理由が必要です。', true);
+            return;
+          }
+        } else if (!window.confirm(`店舗「${selectedStore}」(${storeId})・${month}の給与を確定します。未計算の勤怠がないことを確認してください。`)) {
+          return;
+        }
+        payrollLockBusy = true;
+        updatePayrollActionButtons();
+        showPayrollSummaryStatus(`${storeId} · ${month}の給与を${unlocking ? '解除' : '確定'}しています…`);
+        try {
+          const action = unlocking ? 'unlock' : 'lock';
+          const result = await api(`/api/admin/stores/${encodeURIComponent(storeId)}/payroll/${encodeURIComponent(month)}/${action}`, {
+            method: 'POST',
+            ...(unlocking ? { body: JSON.stringify({ reason }) } : {}),
+          });
+          if (!result || result.storeId !== storeId || result.targetMonth !== month || result.isLocked !== !unlocking) {
+            throw new Error('確定結果の店舗・月または状態が一致しません。');
+          }
+          const sameSelection = storeSelect.value === storeId && monthInput.value === month;
+          if (!sameSelection) {
+            await loadReports();
+            return;
+          }
+          const [summaryLoaded] = await Promise.all([loadPayrollSummary(), loadStoreExpenses(), loadAttendance()]);
+          if (summaryLoaded) showPayrollSummaryStatus(`${storeId} · ${month}の給与を${unlocking ? '解除' : '確定'}しました。${unlocking ? `理由: ${reason.trim()}` : '編集と再計算を停止しました。'}`);
+          else showPayrollSummaryStatus('状態は変更しましたが、サマリーの再読込に失敗しました。表示を更新してください。', true);
+        } catch (error) {
+          showPayrollSummaryStatus(error instanceof ApiError && error.statusCode === 409
+            ? unlocking ? '確定解除に失敗しました。現在の確定状態を再読込してください。' : '確定できません。未退勤または未計算の勤怠が残っていないか確認してください。'
+            : error instanceof ApiError && error.statusCode === 400
+              ? '確定解除の理由または対象月を確認してください。'
+              : '給与の確定状態を変更できませんでした。現在の状態を再読込してください。', true);
+        } finally {
+          payrollLockBusy = false;
+          updatePayrollActionButtons();
+        }
+      }
+
+      storeExpenseForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!storeExpenseForm.reportValidity()) return;
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        const label = $('#store-expense-label').value.trim();
+        const amount = $('#store-expense-amount').valueAsNumber;
+        const note = $('#store-expense-note').value.trim();
+        const attachment = $('#store-expense-attachment').files[0] || null;
+        if (!storeId || !/^\d{4}-\d{2}$/.test(month) || !storeExpenseReport || storeExpenseReport.storeId !== storeId || storeExpenseReport.targetMonth !== month) {
+          showStoreExpenseStatus('対象の店舗経費を読み込んでから追加してください。', true);
+          return;
+        }
+        if (storeExpenseReport.isLocked) {
+          showStoreExpenseStatus('給与締め済みの月は店舗経費を変更できません。', true);
+          return;
+        }
+        if (attachment && attachment.size > 10 * 1024 * 1024) {
+          showStoreExpenseStatus('添付は10 MiB以下のPDF・JPEG・PNGを選択してください。', true);
+          return;
+        }
+        if (attachment && !/\.(pdf|jpe?g|png)$/i.test(attachment.name)) {
+          showStoreExpenseStatus('添付はPDF・JPEG・PNGファイルを選択してください。', true);
+          return;
+        }
+        if (!label || Array.from(label).length > 200 || !Number.isSafeInteger(amount) || amount < 0 || Array.from(note).length > 500 || /[\u0000-\u001f\u007f-\u009f]/u.test(label + note)) {
+          showStoreExpenseStatus('項目名、金額、メモを確認してください。', true);
+          return;
+        }
+        storeExpenseAdd.disabled = true;
+        try {
+          const formData = new FormData();
+          formData.append('targetMonth', month);
+          formData.append('label', label);
+          formData.append('amountYen', String(amount));
+          formData.append('note', note);
+          if (attachment) formData.append('attachment', attachment, attachment.name);
+          await api(`/api/admin/stores/${encodeURIComponent(storeId)}/expenses`, {
+            method: 'POST',
+            body: formData,
+          });
+          storeExpenseForm.reset();
+          await loadStoreExpenses();
+          await loadPayrollSummary();
+          showStoreExpenseStatus(`${label}を追加しました。${attachment ? '添付を保存しました。' : ''}合計 ${storeExpenseTotal.textContent.replace(/^合計 /, '')}`);
+        } catch (error) {
+          showStoreExpenseStatus(storeExpenseErrorMessage(error), true);
+          storeExpenseAdd.disabled = false;
+        }
+      });
+
+      function showEmpty(message) {
+        const empty = document.createElement('li');
+        empty.className = 'empty';
+        empty.textContent = message;
+        list.replaceChildren(empty);
+      }
+
+      function renderSelectedExpenseEntries(entries) {
+        list.replaceChildren();
+        if (!selectedExpenseDate) {
+          showEmpty(entries.length
+            ? expenseViewMode.value === 'person' ? '日付を選ぶと、このスタッフの勤怠と費用を表示します。' : '日付を選ぶと、その日の勤怠と費用を表示します。'
+            : 'この月に退勤済みの勤怠はありません。');
+          return;
+        }
+        const selectedEntries = entries.filter(({ day }) => day.date === selectedExpenseDate);
+        if (!selectedEntries.length) {
+          showEmpty('選択した日付に退勤済みの勤怠はありません。');
+          return;
+        }
+        for (const { person, day } of selectedEntries) list.append(renderEntry(storeSelect.value, person, day));
+        const staffLabel = expenseViewMode.value === 'person' ? ` · ${selectedEntries[0].person.staffName}` : '';
+        expenseDialogTitle.textContent = `${selectedExpenseDate}${staffLabel} · 退勤済み${selectedEntries.length}件`;
+        if (!expenseDialog.open) expenseDialog.showModal();
+      }
+
+      function renderExpenseCalendar(entries, month) {
+        const match = /^(\d{4})-(\d{2})$/.exec(month);
+        expenseCalendar.replaceChildren();
+        if (!match) {
+          expenseCalendarMonth.textContent = '対象月を選択してください。';
+          expenseCalendar.setAttribute('aria-busy', 'false');
+          return;
+        }
+        const year = Number(match[1]);
+        const monthNumber = Number(match[2]);
+        expenseCalendarMonth.textContent = `${year}年${monthNumber}月`;
+        const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+        const firstDayOffset = (new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay() + 6) % 7;
+        const entriesByDate = new Map();
+        for (const entry of entries) {
+          const dayEntries = entriesByDate.get(entry.day.date) || [];
+          dayEntries.push(entry);
+          entriesByDate.set(entry.day.date, dayEntries);
+        }
+        for (let index = 0; index < firstDayOffset; index += 1) {
+          const blank = document.createElement('li');
+          blank.className = 'expense-calendar-blank';
+          blank.setAttribute('aria-hidden', 'true');
+          expenseCalendar.append(blank);
+        }
+        for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber += 1) {
+          const date = `${month}-${String(dayNumber).padStart(2, '0')}`;
+          const dayEntries = entriesByDate.get(date) || [];
+          const item = document.createElement('li');
+          item.className = 'expense-calendar-date';
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'expense-calendar-day';
+          button.setAttribute('data-expense-date', date);
+          button.setAttribute('data-expense-count', String(dayEntries.length));
+          const staffLabel = expenseViewMode.value === 'person'
+            ? `${currentExpenseEntries.find(({ person }) => person.staffId === expenseStaffSelect.value)?.person.staffName || '選択スタッフ'}、`
+            : '';
+          button.setAttribute('aria-label', dayEntries.length === 0
+            ? `${date}、${staffLabel}退勤済み勤怠 0件、選択できません`
+            : `${date}、${staffLabel}退勤済み勤怠 ${dayEntries.length}件`);
+          button.setAttribute('aria-pressed', String(selectedExpenseDate === date));
+          button.disabled = dayEntries.length === 0;
+          const number = document.createElement('span');
+          number.className = 'expense-calendar-date-number';
+          number.textContent = String(dayNumber);
+          const count = document.createElement('span');
+          count.className = 'expense-calendar-date-count';
+          count.textContent = `${dayEntries.length}件`;
+          button.append(number);
+          if (dayEntries.length > 0) button.append(count);
+          button.addEventListener('click', () => {
+            selectedExpenseDate = date;
+            renderExpenseCalendar(entries, month);
+            renderSelectedExpenseEntries(entries);
+            showStatus(`${date}${expenseViewMode.value === 'person' ? ` · ${staffLabel.replace(/、$/, '')}` : ''} · 退勤済み${dayEntries.length}件`);
+          });
+          item.append(button);
+          expenseCalendar.append(item);
+        }
+        expenseCalendar.setAttribute('aria-busy', 'false');
+      }
+
+      function validateReport(report, storeId, month) {
+        if (!report || report.storeId !== storeId || !report.storeName || report.targetMonth !== month || !Array.isArray(report.staff)) {
+          throw new Error('勤怠一覧の形式が正しくありません。');
+        }
+        const entries = [];
+        for (const person of report.staff) {
+          if (!person.staffId || !person.staffName || !Array.isArray(person.days)) throw new Error('スタッフ勤怠の形式が正しくありません。');
+          for (const day of person.days) {
+            if (day.status !== 'recorded') continue;
+            if (!Number.isSafeInteger(day.attendanceId) || !day.clockInLocalTime || typeof day.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day.date) || !day.date.startsWith(`${month}-`)) throw new Error('勤怠記録の形式が正しくありません。');
+            if (day.otherExpenseAmount !== null && day.otherExpenseAmount !== undefined && (!Number.isSafeInteger(day.otherExpenseAmount) || day.otherExpenseAmount < 0)) throw new Error('その他費用の形式が正しくありません。');
+            if (day.otherExpenseMemo !== null && day.otherExpenseMemo !== undefined && (typeof day.otherExpenseMemo !== 'string' || Array.from(day.otherExpenseMemo).length > 500)) throw new Error('費用メモの形式が正しくありません。');
+            if (day.clockOutLocalTime) entries.push({ person, day });
+          }
+        }
+        return entries;
+      }
+
+      function renderEntry(storeId, person, day) {
+        const item = document.createElement('li');
+        item.className = 'expense-entry';
+        const context = document.createElement('div');
+        context.className = 'entry-context';
+        const heading = document.createElement('strong');
+        heading.textContent = `${day.date} · ${day.clockInLocalTime}〜${day.clockOutLocalTime}`;
+        const staff = document.createElement('span');
+        staff.textContent = `${person.staffName}（${person.staffId}）`;
+        context.append(heading, staff);
+
+        const label = document.createElement('label');
+        label.textContent = 'その他費用（円）';
+        const amount = document.createElement('input');
+        amount.type = 'number'; amount.min = '0'; amount.max = '9007199254740991'; amount.step = '1'; amount.inputMode = 'numeric';
+        amount.value = day.otherExpenseAmount === null || day.otherExpenseAmount === undefined ? '' : String(day.otherExpenseAmount);
+        amount.setAttribute('aria-label', `${day.date} ${person.staffName} その他費用（円）`);
+        label.append(amount);
+
+        const memoLabel = document.createElement('label');
+        memoLabel.className = 'memo-label';
+        memoLabel.textContent = '費用メモ';
+        const memoInput = document.createElement('input');
+        memoInput.type = 'text'; memoInput.maxLength = 500; memoInput.autocomplete = 'off';
+        memoInput.value = day.otherExpenseMemo || '';
+        memoInput.disabled = day.otherExpenseAmount === null || day.otherExpenseAmount === undefined;
+        memoInput.setAttribute('aria-label', `${day.date} ${person.staffName} 費用メモ`);
+        memoLabel.append(memoInput);
+
+        const actions = document.createElement('div');
+        actions.className = 'entry-actions';
+        const save = document.createElement('button');
+        save.type = 'button'; save.className = 'button'; save.textContent = '保存';
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'button danger'; remove.textContent = '削除';
+        remove.hidden = day.otherExpenseAmount === null || day.otherExpenseAmount === undefined;
+        const memoSave = document.createElement('button');
+        memoSave.type = 'button'; memoSave.className = 'button secondary'; memoSave.textContent = 'メモを保存';
+        memoSave.disabled = memoInput.disabled;
+        const setBusy = (busy) => { save.disabled = busy; remove.disabled = busy; memoSave.disabled = busy || day.otherExpenseAmount === null || day.otherExpenseAmount === undefined; };
+        save.addEventListener('click', async () => {
+          const value = amount.valueAsNumber;
+          if (amount.value === '' || !Number.isSafeInteger(value) || value < 0) { amount.focus(); showStatus('その他費用は0円以上の整数で入力してください。', true); return; }
+          setBusy(true);
+          try {
+            await api(`/api/admin/stores/${encodeURIComponent(storeId)}/attendance/${day.attendanceId}/other-expense`, { method: 'PUT', body: JSON.stringify({ amountYen: value }) });
+            day.otherExpenseAmount = value;
+            remove.hidden = false;
+            memoInput.disabled = false;
+            memoSave.disabled = false;
+            await loadPayrollSummary();
+            showStatus(`${person.staffName}さんの${day.date}に${yen.format(value)}を保存しました。`);
+          } catch (error) { showStatus(errorMessage(error), true); }
+          finally { setBusy(false); }
+        });
+        remove.addEventListener('click', async () => {
+          setBusy(true);
+          try {
+            await api(`/api/admin/stores/${encodeURIComponent(storeId)}/attendance/${day.attendanceId}/other-expense`, { method: 'DELETE' });
+            day.otherExpenseAmount = null;
+            day.otherExpenseMemo = null;
+            amount.value = '';
+            memoInput.value = '';
+            memoInput.disabled = true;
+            memoSave.disabled = true;
+            remove.hidden = true;
+            await loadPayrollSummary();
+            showStatus(`${person.staffName}さんの${day.date}のその他費用を削除しました。`);
+          } catch (error) { showStatus(errorMessage(error), true); }
+          finally { setBusy(false); }
+        });
+        memoSave.addEventListener('click', async () => {
+          if (Array.from(memoInput.value).length > 500 || /[\u0000-\u001f\u007f-\u009f]/u.test(memoInput.value)) { memoInput.focus(); showStatus('費用メモは制御文字を除く500文字以内で入力してください。', true); return; }
+          setBusy(true);
+          try {
+            const memo = memoInput.value.trim();
+            await api(`/api/admin/stores/${encodeURIComponent(storeId)}/attendance/${day.attendanceId}/other-expense/memo`, { method: 'PUT', body: JSON.stringify({ memo }) });
+            day.otherExpenseMemo = memo || null;
+            showStatus(`${person.staffName}さんの${day.date}の費用メモを保存しました。`);
+          } catch (error) { showStatus(errorMessage(error), true); }
+          finally { setBusy(false); }
+        });
+        actions.append(save, remove, memoSave);
+        item.append(context, label, memoLabel, actions);
+        return item;
+      }
+
+      async function loadAttendance() {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        const sequence = ++loadSequence;
+        if (expenseDialog.open) expenseDialog.close();
+        selectedExpenseDate = null;
+        currentExpenseEntries = [];
+        expenseCalendar.replaceChildren();
+        expenseCalendar.setAttribute('aria-busy', 'true');
+        list.setAttribute('aria-busy', 'true');
+        showEmpty('勤怠を読み込んでいます…');
+        if (!storeId || !/^\d{4}-\d{2}$/.test(month)) {
+          updateExpenseStaffOptions([]);
+          expenseCalendar.setAttribute('aria-busy', 'false');
+          list.setAttribute('aria-busy', 'false');
+          showStatus('店舗と対象月を選択してください。', true);
+          return;
+        }
+        showStatus('勤怠を読み込んでいます…');
+        try {
+          const report = await api(`/api/admin/stores/${encodeURIComponent(storeId)}/attendance?month=${encodeURIComponent(month)}`);
+          if (sequence !== loadSequence) return;
+          const entries = validateReport(report, storeId, month);
+          currentExpenseEntries = entries;
+          updateExpenseStaffOptions(entries);
+          renderExpenseView(entries, month);
+          showStatus(`${report.storeName} · ${month} · 退勤済み${entries.length}件`);
+        } catch (error) {
+          if (sequence !== loadSequence) return;
+          updateExpenseStaffOptions([]);
+          expenseCalendar.replaceChildren();
+          expenseCalendarMonth.textContent = '対象月を表示できません。';
+          showStatus(error instanceof ApiError && error.statusCode === 400 ? '対象月の形式が正しくありません。' : '勤怠一覧を読み込めませんでした。', true);
+          showEmpty('勤怠一覧を読み込めませんでした。');
+        } finally {
+          if (sequence === loadSequence) {
+            expenseCalendar.setAttribute('aria-busy', 'false');
+            list.setAttribute('aria-busy', 'false');
+          }
+        }
+      }
+
+      async function loadReports() {
+        await Promise.all([loadAttendance(), loadStoreExpenses(), loadPayrollSummary()]);
+      }
+
+      async function loadStores() {
+        try {
+          const stores = await api('/api/stores');
+          if (!Array.isArray(stores)) throw new Error('invalid stores');
+          storeSelect.replaceChildren();
+          const placeholder = document.createElement('option'); placeholder.value = ''; placeholder.textContent = '店舗を選択してください'; storeSelect.append(placeholder);
+          for (const store of stores) {
+            if (!store || typeof store.storeId !== 'string' || typeof store.name !== 'string') throw new Error('invalid store');
+            const option = document.createElement('option'); option.value = store.storeId;
+            option.textContent = store.status === 'inactive' ? `${store.name}（停止中）` : store.name;
+            storeSelect.append(option);
+          }
+          if (stores.length) {
+            storeSelect.value = stores[0].storeId;
+            updatePayrollExportLink();
+            updateStoreExpenseExportLink();
+            await loadReports();
+          } else {
+            updatePayrollExportLink();
+            updateStoreExpenseExportLink();
+          }
+          if (!stores.length) showStatus('店舗がありません。先に店舗を登録してください。', true);
+        } catch (_) {
+          storeSelect.replaceChildren();
+          const option = document.createElement('option'); option.value = ''; option.textContent = '店舗一覧を読み込めませんでした'; storeSelect.append(option);
+          updatePayrollExportLink();
+          updateStoreExpenseExportLink();
+          showStatus('店舗一覧を読み込めませんでした。', true);
+        }
+      }
+
+      $('#refresh').addEventListener('click', loadReports);
+      payrollRecomputeButton.addEventListener('click', recomputePayroll);
+      payrollLockToggleButton.addEventListener('click', togglePayrollLock);
+      $('#close-expense-dialog').addEventListener('click', () => expenseDialog.close());
+      expenseViewMode.addEventListener('change', () => {
+        if (expenseDialog.open) expenseDialog.close();
+        selectedExpenseDate = null;
+        renderExpenseView();
+        showStatus(expenseViewMode.value === 'person' ? 'スタッフ別カレンダーに切り替えました。' : '日付別カレンダーに切り替えました。');
+      });
+      expenseStaffSelect.addEventListener('change', () => {
+        if (expenseDialog.open) expenseDialog.close();
+        selectedExpenseDate = null;
+        renderExpenseView();
+        const staffName = currentExpenseEntries.find(({ person }) => person.staffId === expenseStaffSelect.value)?.person.staffName;
+        showStatus(staffName ? `${staffName}さんのカレンダーを表示しています。` : '対象スタッフを選択してください。');
+      });
+      storeSelect.addEventListener('change', () => { updatePayrollExportLink(); updateStoreExpenseExportLink(); loadReports(); });
+      monthInput.addEventListener('change', () => { updatePayrollExportLink(); updateStoreExpenseExportLink(); loadReports(); });
+      monthInput.value = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+      loadStores();
+    })();
+  </script>
+  <script src="/admin-shell.js" defer></script>
+</body>
+</html>

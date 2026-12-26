@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6ef">
+  <meta name="description" content="PalLogのGoogle Sheets移行をスマートフォンで確認するための手順と、保存・共有できる画面例です。">
+  <title>PalLog | Google Sheets移行ガイド</title>
+  <style>
+    :root { color-scheme: light; --ink:#263128; --muted:#69756b; --line:#e0e6dc; --surface:#fff; --canvas:#f4f6ef; --accent:#4f7545; --accent-soft:#eaf1e5; --warning:#fff7df; --warning-line:#f0dfaa; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.6; }
+    a { color:var(--accent); }
+    button { font:inherit; }
+    button:focus-visible,a:focus-visible { outline:3px solid #a8c696; outline-offset:3px; }
+    .shell { width:min(100% - 24px,760px); margin:auto; padding:12px 0 max(32px,env(safe-area-inset-bottom)); }
+    header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:4px 0 16px; }
+    .brand { margin:0; font-weight:800; }
+    .brand span { color:var(--accent); }
+    .top-link { min-height:44px; display:inline-flex; align-items:center; padding:8px 13px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-decoration:none; font-weight:700; }
+    .hero,.step,.capture-help { border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:0 4px 18px rgb(34 50 32 / 5%); }
+    .hero { padding:clamp(20px,5vw,32px); }
+    .eyebrow { margin:0 0 4px; color:var(--accent); font-size:.78rem; font-weight:800; letter-spacing:.08em; }
+    h1 { margin:0; font-size:clamp(1.5rem,6vw,2rem); line-height:1.3; }
+    .hero p:last-child { margin:9px 0 0; color:var(--muted); }
+    .notice { margin:12px 0 18px; padding:12px 14px; border:1px solid var(--warning-line); border-radius:12px; background:var(--warning); color:#564719; }
+    .start-migration { margin:0 0 18px; }
+    .start-migration a { display:block; min-height:48px; padding:12px 16px; border-radius:12px; background:var(--accent); color:#fff; font-weight:800; text-align:center; text-decoration:none; }
+    .start-migration a:hover { filter:brightness(.94); }
+    .steps { display:grid; gap:14px; }
+    .step { overflow:hidden; }
+    .step-copy { padding:18px 18px 12px; }
+    h2 { display:flex; align-items:center; gap:9px; margin:0 0 8px; font-size:1.12rem; }
+    .number { display:inline-grid; width:28px; height:28px; flex:0 0 28px; place-items:center; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-size:.84rem; }
+    .step-copy p { margin:5px 0; }
+    .sample-label { color:var(--muted); font-size:.82rem; }
+    .screen-frame { margin:0 12px 10px; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#f8faf6; }
+    .screen { display:block; width:100%; height:auto; }
+    .screen text { font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    .capture-row { display:flex; gap:9px; padding:0 12px 14px; }
+    .capture { flex:1; min-height:46px; border:0; border-radius:10px; background:var(--accent); color:white; font-weight:800; cursor:pointer; }
+    .capture:disabled { opacity:.6; cursor:wait; }
+    .capture-tip { align-self:center; color:var(--muted); font-size:.8rem; }
+    .capture-help { margin-top:14px; padding:18px; }
+    .capture-help h2 { margin-bottom:7px; }
+    .capture-help ol { margin:7px 0 0; padding-left:1.4em; }
+    .capture-help li+li { margin-top:5px; }
+    footer { padding:18px 0 8px; color:var(--muted); text-align:center; font-size:.88rem; }
+    footer a { font-weight:700; }
+    @media (min-width:680px) { .shell { width:min(100% - 40px,760px); padding-top:20px; } .step-copy { padding:22px 24px 13px; } .screen-frame { margin-inline:20px; } .capture-row { padding-inline:20px; } }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <p class="brand"><span aria-hidden="true">●</span> PalLog 移行ガイド</p>
+      <a class="top-link" href="/help">ヘルプへ戻る</a>
+    </header>
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow">GOOGLE SHEETS · PHONE GUIDE</p>
+      <h1 id="title">Google Sheetsから移行する</h1>
+      <p>スマートフォンだけで確認できます。各画面例のボタンから説明用画像を保存・共有できます。</p>
+    </section>
+    <p class="notice"><strong>このページはログイン不要で見られます。</strong>上部の実画面写真は、個人情報を含まないサンプルDBで撮影しています。下の4ステップは実画面ではなく、説明用の合成例だけです。実データの移行操作にはPalLog管理者ログインと、Googleの読み取り専用アクセス許可が必要です。Google認証は最初のリンク確認で1回行えば、同じ管理者セッションで最長10分間再利用します。</p>
+    <p class="start-migration"><a href="/admin/migration">管理画面で移行を始める</a></p>
+
+    <section class="capture-help" aria-labelledby="actual-screenshots-title">
+      <h2 id="actual-screenshots-title">管理画面の実際のスクリーンショット</h2>
+      <p>PalLog管理画面をスマートフォン幅で撮影した実画面です。画像をタップすると大きく表示でき、ボタンから写真アプリへ保存・共有できます。</p>
+      <div class="steps">
+        <section class="step" aria-labelledby="actual-screen-1">
+          <div class="step-copy">
+            <h2 id="actual-screen-1">管理画面とGASデータ移行</h2>
+            <p>管理画面の上部と移行パネルを表示しています。</p>
+          </div>
+          <a class="screen-frame" href="/help/google-sheets/screenshots/admin-migration-mobile-01.png" target="_blank" rel="noopener">
+            <img class="screen" src="/help/google-sheets/screenshots/admin-migration-mobile-01.png" alt="PalLog管理者の共通ナビゲーションとGASデータ移行を表示する実際のスマホ幅画面。">
+          </a>
+          <div class="capture-row"><button class="capture" type="button" data-real-screen="/help/google-sheets/screenshots/admin-migration-mobile-01.png" data-file-name="pallog-admin-migration-mobile-01.png" data-title="PalLog管理画面とGASデータ移行">実画面を保存・共有</button><span class="capture-tip">スマホでタップ</span></div>
+        </section>
+        <section class="step" aria-labelledby="actual-screen-2">
+          <div class="step-copy">
+            <h2 id="actual-screen-2">Google Sheetsリンクの入力</h2>
+            <p>リンク、店舗ID、一店舗への所属確認の欄です。</p>
+          </div>
+          <a class="screen-frame" href="/help/google-sheets/screenshots/admin-migration-mobile-02.png" target="_blank" rel="noopener">
+            <img class="screen" src="/help/google-sheets/screenshots/admin-migration-mobile-02.png" alt="PalLog管理者のGoogle Sheets移行フォーム。リンクと移行先店舗ID、一店舗確認の実画面。">
+          </a>
+          <div class="capture-row"><button class="capture" type="button" data-real-screen="/help/google-sheets/screenshots/admin-migration-mobile-02.png" data-file-name="pallog-admin-migration-mobile-02.png" data-title="Google Sheetsリンクの入力">実画面を保存・共有</button><span class="capture-tip">スマホでタップ</span></div>
+        </section>
+        <section class="step" aria-labelledby="actual-screen-3">
+          <div class="step-copy">
+            <h2 id="actual-screen-3">CSV一式の選択欄</h2>
+            <p>CSV移行のファイル選択と、検査・取込ボタンです。</p>
+          </div>
+          <a class="screen-frame" href="/help/google-sheets/screenshots/admin-migration-mobile-03.png" target="_blank" rel="noopener">
+            <img class="screen" src="/help/google-sheets/screenshots/admin-migration-mobile-03.png" alt="PalLogのCSV一式選択欄。内容検査と全件取込ボタンの実画面。">
+          </a>
+          <div class="capture-row"><button class="capture" type="button" data-real-screen="/help/google-sheets/screenshots/admin-migration-mobile-03.png" data-file-name="pallog-admin-migration-mobile-03.png" data-title="CSV一式の選択欄">実画面を保存・共有</button><span class="capture-tip">スマホでタップ</span></div>
+        </section>
+      </div>
+      <p class="sample-label">撮影は隔離した一時DBで行いました。実データ、Google認証、取込処理は含みません。</p>
+    </section>
+
+    <div class="steps">
+      <section class="step" data-synthetic="true" aria-labelledby="step1">
+        <div class="step-copy">
+          <h2 id="step1"><span class="number">1</span>リンクと店舗を指定</h2>
+          <p>管理画面の「管理ツール」→「データ移行」（/admin/migration）を開き、Google Sheetsのリンクと移行先店舗IDを入れ、一店舗への所属を確認して「リンクとタブを確認」を押します。</p>
+          <p class="sample-label">以下は撮影・説明用の合成画面です。</p>
+        </div>
+        <div class="screen-frame"><svg class="screen" data-title="1. リンクと店舗を指定" viewBox="0 0 900 1180" role="img" aria-label="サンプルのGoogle Sheets移行画面。リンクと店舗ID、一店舗確認を入力する例。">
+          <rect width="900" height="1180" fill="#f4f6ef"/><rect x="42" y="42" width="816" height="1096" rx="34" fill="#fff" stroke="#e0e6dc" stroke-width="4"/>
+          <text x="90" y="125" font-size="34" font-weight="700" fill="#263128">PalLog 管理</text><rect x="90" y="170" width="720" height="885" rx="24" fill="#fff" stroke="#e0e6dc" stroke-width="3"/>
+          <text x="130" y="235" font-size="34" font-weight="700" fill="#263128">GASデータ移行</text><text x="130" y="292" font-size="25" fill="#69756b">Google Sheetsリンク</text>
+          <rect x="130" y="312" width="640" height="84" rx="14" fill="#fff" stroke="#bdc8bb" stroke-width="3"/><text x="154" y="364" font-size="22" fill="#536255">docs.google.com/spreadsheets/d/…</text>
+          <text x="130" y="465" font-size="25" fill="#69756b">移行先の店舗ID</text><rect x="130" y="484" width="640" height="78" rx="14" fill="#fff" stroke="#bdc8bb" stroke-width="3"/><text x="154" y="535" font-size="26" fill="#263128">STORE-01</text>
+          <rect x="130" y="600" width="34" height="34" rx="7" fill="#4f7545"/><path d="m138 617 9 9 17-20" fill="none" stroke="#fff" stroke-width="5"/><text x="181" y="626" font-size="23" fill="#263128">全スタッフをこの一店舗へ所属</text>
+          <rect x="130" y="680" width="640" height="82" rx="16" fill="#4f7545"/><text x="450" y="732" font-size="27" font-weight="700" text-anchor="middle" fill="#fff">リンクとタブを確認</text>
+          <text x="130" y="828" font-size="22" fill="#69756b">Google認証はこの最初の確認で1回。</text><text x="130" y="867" font-size="22" fill="#69756b">行データはブラウザーへ返しません。</text>
+        </svg></div>
+        <div class="capture-row"><button class="capture" type="button">この画面例を画像で保存・共有</button><span class="capture-tip">スマホでタップ</span></div>
+      </section>
+
+      <section class="step" data-synthetic="true" aria-labelledby="step2">
+        <div class="step-copy">
+          <h2 id="step2"><span class="number">2</span>Googleの読み取りを許可</h2>
+          <p>Googleの確認画面で対象アカウントを選びます。PalLogが要求するのはシートの読み取り専用権限です。</p>
+          <p class="sample-label">許可後、PalLogへ戻ります。以降のdry-runと取込でGoogle認証を繰り返しません。</p>
+        </div>
+        <div class="screen-frame"><svg class="screen" data-title="2. Googleの読み取り専用アクセス" viewBox="0 0 900 1180" role="img" aria-label="サンプルのGoogle権限確認画面。Google Sheetsの読み取り専用アクセスを許可する例。">
+          <rect width="900" height="1180" fill="#f4f6ef"/><rect x="42" y="42" width="816" height="1096" rx="34" fill="#fff" stroke="#e0e6dc" stroke-width="4"/>
+          <text x="115" y="160" font-size="42" font-weight="700" fill="#4285f4">Google</text><text x="115" y="245" font-size="32" font-weight="700" fill="#263128">PalLogへのアクセスを確認</text>
+          <circle cx="450" cy="365" r="78" fill="#eaf1e5"/><path d="M410 365h80M450 325v80" stroke="#4f7545" stroke-width="15" stroke-linecap="round"/>
+          <text x="115" y="515" font-size="27" font-weight="700" fill="#263128">許可する内容</text><rect x="115" y="550" width="670" height="170" rx="18" fill="#f8faf6" stroke="#e0e6dc" stroke-width="3"/>
+          <circle cx="153" cy="610" r="12" fill="#4f7545"/><text x="184" y="618" font-size="24" fill="#263128">Google Sheetsの内容を表示</text><text x="184" y="661" font-size="21" fill="#69756b">読み取り専用 · 変更・削除はできません</text>
+          <text x="115" y="805" font-size="22" fill="#69756b">このサンプル画像は実際のGoogle画面ではありません。</text><rect x="115" y="890" width="670" height="84" rx="16" fill="#4f7545"/><text x="450" y="944" font-size="27" font-weight="700" text-anchor="middle" fill="#fff">許可してPalLogへ戻る</text>
+        </svg></div>
+        <div class="capture-row"><button class="capture" type="button">この画面例を画像で保存・共有</button><span class="capture-tip">スマホでタップ</span></div>
+      </section>
+
+      <section class="step" data-synthetic="true" aria-labelledby="step3">
+        <div class="step-copy">
+          <h2 id="step3"><span class="number">3</span>内容をdry-runで検査</h2>
+          <p>未対応設定の扱いを確認し、「dry-runで検査」を押します。行番号付きの結果を確認し、問題があればシートを直して再検査します。</p>
+          <p class="sample-label">dry-runでは初期データベースに書き込みません。</p>
+        </div>
+        <div class="screen-frame"><svg class="screen" data-title="3. dry-runの検査結果" viewBox="0 0 900 1180" role="img" aria-label="サンプルのdry-run結果画面。検査結果と未対応設定の確認例。">
+          <rect width="900" height="1180" fill="#f4f6ef"/><rect x="42" y="42" width="816" height="1096" rx="34" fill="#fff" stroke="#e0e6dc" stroke-width="4"/>
+          <text x="95" y="145" font-size="33" font-weight="700" fill="#263128">移行内容の検査</text><rect x="95" y="185" width="710" height="90" rx="18" fill="#eaf1e5"/><text x="135" y="242" font-size="27" font-weight="700" fill="#355a32">検査完了 · 取込可能</text>
+          <text x="110" y="350" font-size="23" font-weight="700" fill="#536255">データ</text><text x="420" y="350" font-size="23" font-weight="700" fill="#536255">合計</text><text x="545" y="350" font-size="23" font-weight="700" fill="#536255">有効</text><text x="670" y="350" font-size="23" font-weight="700" fill="#536255">不正</text>
+          <path d="M95 375h710M95 470h710M95 565h710" stroke="#e0e6dc" stroke-width="3"/><text x="110" y="435" font-size="24" fill="#263128">スタッフ</text><text x="440" y="435" font-size="24" fill="#263128">12</text><text x="570" y="435" font-size="24" fill="#263128">12</text><text x="700" y="435" font-size="24" fill="#263128">0</text>
+          <text x="110" y="530" font-size="24" fill="#263128">勤怠</text><text x="440" y="530" font-size="24" fill="#263128">84</text><text x="570" y="530" font-size="24" fill="#263128">84</text><text x="700" y="530" font-size="24" fill="#263128">0</text>
+          <rect x="95" y="625" width="710" height="140" rx="16" fill="#fff7df" stroke="#f0dfaa" stroke-width="3"/><text x="125" y="680" font-size="23" font-weight="700" fill="#564719">対象外の設定キー</text><text x="125" y="725" font-size="21" fill="#564719">秘密値は取得せず、名前だけ表示</text>
+          <rect x="95" y="830" width="710" height="88" rx="16" fill="#4f7545"/><text x="450" y="884" font-size="27" font-weight="700" text-anchor="middle" fill="#fff">検査結果を確認して一括取込</text><text x="95" y="990" font-size="21" fill="#69756b">実際の件数は読み込んだシートにより変わります。</text>
+        </svg></div>
+        <div class="capture-row"><button class="capture" type="button">この画面例を画像で保存・共有</button><span class="capture-tip">スマホでタップ</span></div>
+      </section>
+
+      <section class="step" data-synthetic="true" aria-labelledby="step4">
+        <div class="step-copy">
+          <h2 id="step4"><span class="number">4</span>確認して一括取込</h2>
+          <p>確認ダイアログで実行すると、シートを読み直してdry-run時の内容と一致するか照合します。すべて同じSQLiteトランザクションで取り込みます。</p>
+          <p class="sample-label">内容が変わっていた場合や失敗時は取込を止め、部分登録しません。</p>
+        </div>
+        <div class="screen-frame"><svg class="screen" data-title="4. 一括取込の最終確認" viewBox="0 0 900 1180" role="img" aria-label="サンプルの最終確認画面。dry-run内容を照合して一括取込する例。">
+          <rect width="900" height="1180" fill="#f4f6ef"/><rect x="42" y="42" width="816" height="1096" rx="34" fill="#fff" stroke="#e0e6dc" stroke-width="4"/>
+          <rect x="110" y="215" width="680" height="625" rx="24" fill="#fff" stroke="#e0e6dc" stroke-width="4"/><circle cx="450" cy="315" r="58" fill="#eaf1e5"/><path d="m421 315 20 20 40-47" fill="none" stroke="#4f7545" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="450" y="430" font-size="31" font-weight="700" text-anchor="middle" fill="#263128">一括取込を実行しますか？</text><text x="450" y="492" font-size="22" text-anchor="middle" fill="#69756b">シートを再確認してから登録します。</text>
+          <rect x="160" y="550" width="580" height="112" rx="16" fill="#f8faf6"/><text x="450" y="596" font-size="22" text-anchor="middle" fill="#263128">dry-runと内容が一致した場合のみ実行</text><text x="450" y="631" font-size="20" text-anchor="middle" fill="#69756b">Googleへの再ログインは不要です</text>
+          <rect x="160" y="710" width="270" height="78" rx="15" fill="#f4f6ef" stroke="#d9e0d4" stroke-width="3"/><text x="295" y="760" font-size="23" font-weight="700" text-anchor="middle" fill="#263128">戻る</text><rect x="450" y="710" width="290" height="78" rx="15" fill="#4f7545"/><text x="595" y="760" font-size="23" font-weight="700" text-anchor="middle" fill="#fff">一括取込</text>
+          <text x="450" y="930" font-size="22" text-anchor="middle" fill="#69756b">取込後に完了メッセージが表示されます。</text>
+        </svg></div>
+        <div class="capture-row"><button class="capture" type="button">この画面例を画像で保存・共有</button><span class="capture-tip">スマホでタップ</span></div>
+      </section>
+    </div>
+
+    <section class="capture-help" aria-labelledby="capture-help-title">
+      <h2 id="capture-help-title">スマホで画像を保存する</h2>
+      <ol>
+        <li>保存したい画面例の「画像で保存・共有」をタップします。</li>
+        <li>共有メニューが開いたら「画像を保存」または写真アプリを選びます。未対応のブラウザーではPNGをダウンロードします。</li>
+        <li>通常の画面写真なら、このページを表示してスマートフォンの電源ボタンと音量ボタンを同時に押しても撮影できます。</li>
+      </ol>
+      <p class="notice">下の4ステップは説明用の架空データです。上の実画面写真は隔離したサンプルDBで撮影しています。ご自身で画面を撮影・共有するときは、スタッフ名・勤怠・給与などの個人情報を写さないようにしてください。</p>
+    </section>
+    <footer>読み取り専用で検査し、確認後に一括移行します。<br><a href="/help">ヘルプへ戻る</a></footer>
+  </main>
+  <script>
+    document.querySelectorAll('[data-real-screen]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        const oldLabel = button.textContent;
+        button.textContent = '画像を準備しています…';
+        try {
+          const response = await fetch(button.dataset.realScreen, { credentials: 'same-origin' });
+          if (!response.ok) throw new Error('image_download_failed');
+          const blob = await response.blob();
+          const file = new File([blob], button.dataset.fileName, { type: 'image/png' });
+          if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+            await navigator.share({ files: [file], title: button.dataset.title });
+          } else {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = file.name;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            button.textContent = 'PNGを保存しました';
+            setTimeout(() => { button.textContent = oldLabel; }, 1800);
+          }
+        } catch (error) {
+          if (error?.name !== 'AbortError') window.alert('画像を保存できませんでした。画像を開き、スマートフォンの共有メニューから保存してください。');
+        } finally {
+          button.disabled = false;
+          if (button.textContent === '画像を準備しています…') button.textContent = oldLabel;
+        }
+      });
+    });
+
+    document.querySelectorAll('.step[data-synthetic="true"]').forEach((step, index) => {
+      const button = step.querySelector('.capture');
+      const svg = step.querySelector('.screen');
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        const oldLabel = button.textContent;
+        button.textContent = '画像を準備しています…';
+        try {
+          const xml = new XMLSerializer().serializeToString(svg);
+          const image = new Image();
+          image.src = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+          await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
+          const canvas = document.createElement('canvas');
+          canvas.width = 900;
+          canvas.height = 1180;
+          const context = canvas.getContext('2d');
+          context.fillStyle = '#f4f6ef';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(image.src);
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+          if (!blob) throw new Error('image_export_failed');
+          const file = new File([blob], `pallog-google-sheets-step-${index + 1}.png`, { type: 'image/png' });
+          if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+            await navigator.share({ files: [file], title: svg.dataset.title });
+          } else {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = file.name;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            button.textContent = 'PNGを保存しました';
+            setTimeout(() => { button.textContent = oldLabel; }, 1800);
+          }
+        } catch (error) {
+          if (error?.name !== 'AbortError') window.alert('画像を保存できませんでした。この画面をスマートフォンのスクリーンショットで撮影してください。');
+        } finally {
+          button.disabled = false;
+          if (button.textContent === '画像を準備しています…') button.textContent = oldLabel;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

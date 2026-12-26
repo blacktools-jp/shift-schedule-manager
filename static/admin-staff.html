@@ -1,0 +1,1437 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | スタッフ設定</title>
+  <style>
+    :root { color-scheme:light; --ink:#263128; --muted:#69756b; --line:#e0e6dc; --surface:#fff; --canvas:#f4f6ef; --accent:#4f7545; --accent-soft:#eaf1e5; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.5; }
+    button { min-height:42px; padding:9px 14px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--ink); font:inherit; font-weight:650; cursor:pointer; }
+    button:focus-visible,a:focus-visible { outline:3px solid #a8c696; outline-offset:2px; }
+    a { color:var(--accent); font-weight:650; }
+    .shell { max-width:920px; margin:0 auto; padding:0 20px 40px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:22px 0 16px; }
+    h1 { margin:0; font-size:1.3rem; }
+    nav { display:flex; flex-wrap:wrap; gap:12px; }
+    main { display:grid; gap:14px; }
+    section { padding:18px; background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:0 2px 9px rgb(34 50 32 / 4%); }
+    .section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    h2 { margin:0; font-size:1.05rem; }
+    .hint,.status,.staff-meta { color:var(--muted); font-size:.88rem; }
+    .staff-list { display:grid; gap:8px; margin:14px 0 0; padding:0; list-style:none; }
+    .staff-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+    .staff-bulk-select { width:20px; min-width:20px; height:20px; margin:0 2px 0 0; accent-color:var(--accent); }
+    .staff-select { display:block; flex:1; padding:0; border:0; background:transparent; color:var(--ink); text-align:left; font:inherit; cursor:pointer; }
+    .staff-select[aria-pressed="true"] .staff-name { color:var(--accent); }
+    .staff-name { display:block; font-weight:700; }
+    .staff-meta { margin-top:2px; }
+    .store-badges { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
+    .store-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.75rem; font-weight:700; border:1px solid #b8d0a9; background:#eaf1e5; color:#2b4f24; }
+    .store-badge.store-color-0 { border-color:#b8d0a9; background:#eaf1e5; color:#2b4f24; }
+    .store-badge.store-color-1, .store-badge.s2 { border-color:#a8cbe8; background:#e6f0fa; color:#1e4d7b; }
+    .store-badge.store-color-2 { border-color:#d8b4fe; background:#f3e8ff; color:#6b21a8; }
+    .store-badge.store-color-3 { border-color:#fed7aa; background:#fff7ed; color:#9a3412; }
+    .store-badge.empty-store { border-color:#d5dbd2; background:#f3f4f2; color:#69756b; }
+    .store-badge.load-failed { border-color:#cbd5e1; background:#f1f5f9; color:#64748b; font-style:italic; }
+    .status { min-height:1.5em; margin:10px 0 0; }
+    .bulk-action-status { min-height:0; margin:0; }
+    .status.error { color:#a53636; }
+    .empty { padding:18px 12px; text-align:center; color:var(--muted); border:1px dashed #cfd8cb; border-radius:10px; }
+    #issued-passcode-panel { margin-top:12px; border-color:#b7cba9; background:#f1f6ed; color:var(--ink); }
+    #issued-passcode-panel > p:first-child { max-width:34rem; margin:0 auto 12px; }
+    #issued-passcode { display:inline-block; color:var(--ink); font-size:1.65rem; font-variant-numeric:tabular-nums; font-weight:800; letter-spacing:.18em; }
+    .membership-list { display:grid; gap:8px; margin:14px 0 0; padding:0; list-style:none; }
+    .membership-row { padding:10px 12px; background:#fff; border:1px solid var(--line); border-radius:10px; }
+    .membership-label { display:flex; align-items:center; gap:10px; color:var(--ink); font-size:.95rem; }
+    .membership-label input[type="checkbox"] { width:20px; min-height:20px; margin:0; padding:0; accent-color:var(--accent); }
+    .create-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; }
+    .name-grid { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; margin-top:14px; }
+    label { display:grid; gap:5px; color:var(--muted); font-size:.86rem; font-weight:650; }
+    input,textarea,select { width:100%; min-width:0; min-height:42px; padding:9px 11px; border:1px solid #cfd8cb; border-radius:9px; background:#fff; color:var(--ink); font:inherit; }
+    textarea { min-height:112px; resize:vertical; }
+    .wide { grid-column:1/-1; }
+    @media(max-width:440px) { .create-grid,.name-grid { grid-template-columns:1fr; } .wide { grid-column:auto; } }
+    @media(max-width:600px) { .shell { padding:0 12px 28px; } header { align-items:flex-start; flex-direction:column; } section { padding:15px 12px; } }
+  </style>
+  <link rel="stylesheet" href="/admin-shell.css">
+</head>
+<body>
+  <div class="shell app-shell admin-shell">
+    <header class="app-header">
+      <h1>PalLog 管理者 <span class="page-name">スタッフ</span></h1>
+      <nav class="user-badge" aria-label="管理者メニュー">
+        <a href="/">スタッフ画面を見る</a>
+        <a href="/admin/help">ヘルプ・運用手順</a>
+        <details class="admin-tools-menu">
+          <summary>管理ツール</summary>
+          <div class="admin-tools-list">
+            <a href="/admin/migration">データ移行</a>
+            <a href="/admin/settings">全社設定</a>
+            <a href="/admin/settings/staff">スタッフ設定</a>
+            <a href="/admin/audit">操作履歴</a>
+          </div>
+        </details>
+        <button class="button secondary" type="button" data-admin-logout>ログアウト</button>
+      </nav>
+    </header>
+    <nav class="tab-bar top-bar admin-tabs" aria-label="管理者の主な画面">
+      <a href="/admin/shifts" class="confirmed-shift-link" data-admin-tab="confirmed-shifts"><span class="tab-icon" aria-hidden="true">👁️</span>確定シフト</a>
+      <a href="/admin" data-admin-tab="shift"><span class="tab-icon" aria-hidden="true">✏️</span>シフト作成</a>
+      <a href="/admin/attendance" data-admin-tab="attendance"><span class="tab-icon" aria-hidden="true">⏱️</span>勤怠</a>
+      <a href="/admin/settings/staff" data-admin-tab="staff" aria-current="page"><span class="tab-icon" aria-hidden="true">👥</span>スタッフ</a>
+      <a href="/admin/payroll" data-admin-tab="payroll"><span class="tab-icon" aria-hidden="true">💴</span>給与</a>
+    </nav>
+    <main>
+      <section aria-labelledby="staff-list-title">
+        <div class="section-heading">
+          <h2 id="staff-list-title">スタッフ一覧</h2>
+          <button id="refresh" type="button">更新</button>
+        </div>
+        <p class="hint">スタッフIDは全店舗で共通です。店舗所属や時給などの設定はスタッフを選んで管理します。</p>
+        <p id="bulk-selection-status" class="status" role="status" aria-live="polite">一覧から一括変更するスタッフを選択してください。</p>
+        <form id="bulk-status-form" class="name-grid">
+          <label for="bulk-status">選択スタッフの利用状態
+            <select id="bulk-status" name="status">
+              <option value="inactive">無効にする</option>
+              <option value="active">有効にする</option>
+            </select>
+          </label>
+          <button id="bulk-status-submit" type="submit" disabled>選択したスタッフを変更</button>
+        </form>
+        <p id="bulk-status-status" class="status bulk-action-status" role="status" aria-live="polite"></p>
+        <form id="bulk-role-form" class="name-grid">
+          <label for="bulk-role">選択スタッフの権限
+            <select id="bulk-role" name="role">
+              <option value="admin">管理者にする</option>
+              <option value="staff">スタッフにする</option>
+            </select>
+          </label>
+          <button id="bulk-role-submit" type="submit" disabled>選択したスタッフの権限を変更</button>
+        </form>
+        <p id="bulk-role-status" class="status bulk-action-status" role="status" aria-live="polite"></p>
+        <p class="hint">選択したスタッフを指定店舗へ追加します。現在の所属とほかの店舗の所属は解除されません。</p>
+        <form id="bulk-membership-form" class="name-grid">
+          <label for="bulk-membership-store">所属先店舗
+            <select id="bulk-membership-store" name="storeId" required>
+              <option value="">店舗を選択</option>
+            </select>
+          </label>
+          <button id="bulk-membership-submit" type="submit" disabled>選択したスタッフをこの店舗に所属させる</button>
+          <button id="bulk-membership-remove" type="button" class="secondary" disabled>選択したスタッフをこの店舗から外す</button>
+        </form>
+        <p id="bulk-membership-status" class="status bulk-action-status" role="status" aria-live="polite"></p>
+        <ul id="staff-list" class="staff-list" aria-live="polite">
+          <li class="empty">読み込み中…</li>
+        </ul>
+        <p id="list-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+      <section aria-labelledby="create-title">
+        <h2 id="create-title">スタッフを追加</h2>
+        <p class="hint">新規スタッフはスタッフ権限・有効状態で登録されます。</p>
+        <p class="hint">標準交通費は登録後に設定します。未設定の間は退勤を記録できません。交通費なしの場合は0円を保存してください。</p>
+        <form id="create-form" class="create-grid">
+          <label>スタッフID<input name="staffId" autocomplete="off" maxlength="255" required></label>
+          <label>氏名<input name="name" autocomplete="name" required></label>
+          <label class="wide">入社日<input name="joinDate" type="date" required></label>
+          <div class="wide"><button id="create-submit" type="submit">スタッフを登録</button></div>
+        </form>
+        <p id="create-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+      <section id="detail" aria-labelledby="detail-title" hidden>
+        <h2 id="detail-title">スタッフ情報</h2>
+        <p class="hint">スタッフID <strong id="selected-id"></strong></p>
+        <section aria-labelledby="membership-title" style="margin-top:12px; margin-bottom:14px; border-color:#b7cba9; background:#f7faf4;">
+          <h2 id="membership-title">所属店舗（2店舗対応切替）</h2>
+          <p class="hint">スタッフIDは共通のまま、勤務する店舗をON/OFFで複数選べます。複数店舗にチェックを入れると、スタッフ側の希望提出画面で店舗選択・2店舗登録が可能になります。</p>
+          <ul id="membership-list" class="membership-list" aria-live="polite">
+            <li class="empty">スタッフを選択してください。</li>
+          </ul>
+          <p id="membership-status" class="status" role="status" aria-live="polite"></p>
+        </section>
+        <form id="name-form" class="name-grid">
+          <label>氏名<input name="name" autocomplete="name" required></label>
+          <button id="save-name" type="submit">氏名を保存</button>
+        </form>
+        <p id="name-status" class="status" role="status" aria-live="polite"></p>
+        <form id="email-form" class="name-grid">
+          <label>メール<input name="email" type="email" autocomplete="email"></label>
+          <button id="save-email" type="submit">メールを保存</button>
+        </form>
+        <p id="email-status" class="status" role="status" aria-live="polite"></p>
+        <form id="phone-form" class="name-grid">
+          <label>電話番号<input name="phone" type="tel" autocomplete="tel"></label>
+          <button id="save-phone" type="submit">電話番号を保存</button>
+        </form>
+        <p id="phone-status" class="status" role="status" aria-live="polite"></p>
+        <form id="join-date-form" class="name-grid">
+          <label>入社日<input name="joinDate" type="date" required></label>
+          <button id="save-join-date" type="submit">入社日を保存</button>
+        </form>
+        <p id="join-date-status" class="status" role="status" aria-live="polite"></p>
+        <form id="note-form" class="create-grid">
+          <label class="wide">管理メモ<textarea name="note" rows="4"></textarea></label>
+          <div class="wide"><button id="save-note" type="submit">管理メモを保存</button></div>
+        </form>
+        <p id="note-status" class="status" role="status" aria-live="polite"></p>
+        <form id="transport-form" class="name-grid">
+          <label>標準交通費（未設定可）<input name="transportCost" type="number" min="0" step="any"></label>
+          <button id="save-transport" type="submit">交通費を保存</button>
+        </form>
+        <p id="transport-status" class="status" role="status" aria-live="polite"></p>
+        <form id="shift-visibility-form" class="name-grid">
+          <label>シフト希望の表示<select name="shiftVisibility">
+            <option value="">全体に表示</option>
+            <option value="admin_only">管理者のみ</option>
+            <option value="none">非表示</option>
+          </select></label>
+          <button id="save-shift-visibility" type="submit">表示設定を保存</button>
+        </form>
+        <p id="shift-visibility-status" class="status" role="status" aria-live="polite"></p>
+        <form id="role-form" class="name-grid">
+          <label>権限<select name="role">
+            <option value="staff">スタッフ</option>
+            <option value="admin">管理者</option>
+          </select></label>
+          <button id="save-role" type="submit">権限を保存</button>
+        </form>
+        <p id="role-status" class="status" role="status" aria-live="polite"></p>
+        <form id="status-form" class="name-grid">
+          <label>利用状態<select name="status">
+            <option value="active">有効</option>
+            <option value="inactive">無効</option>
+          </select></label>
+          <button id="save-status" type="submit">状態を保存</button>
+        </form>
+        <p id="status-status" class="status" role="status" aria-live="polite"></p>
+        <section aria-labelledby="passcode-title">
+          <h2 id="passcode-title">ログイン用パスコード</h2>
+          <p class="hint">初回発行または紛失時の再設定に使います。再設定すると、本人のすべてのログインが解除されます。表示されたコードは本人へ安全に伝えてください。</p>
+          <button id="issue-passcode" type="button">パスコードを発行・再設定</button>
+          <p id="passcode-admin-status" class="status" role="status" aria-live="polite"></p>
+          <button id="revoke-mcp-connections" type="button">外部AI連携を解除</button>
+          <p id="mcp-admin-status" class="status" role="status" aria-live="polite"></p>
+          <div id="issued-passcode-panel" class="empty" role="status" aria-live="polite" hidden>
+            <p>この画面で一度だけ表示します。60秒後またはスタッフを切り替えると消えます。</p>
+            <p><strong id="issued-passcode" aria-label="発行されたパスコード"></strong></p>
+            <button id="dismiss-passcode" type="button">コードを隠す</button>
+          </div>
+        </section>
+        <section aria-labelledby="google-identity-admin-title">
+          <h2 id="google-identity-admin-title">Googleログイン連携</h2>
+          <p class="hint">有効なスタッフにメールアドレスを登録しておくと、初回Googleログイン時に自動で本人連携されます。Googleアカウントを変更する場合は連携を解除してください（解除すると対象スタッフのログイン状態は一度解除されます）。</p>
+          <p id="google-identity-admin-status" class="status" role="status" aria-live="polite"></p>
+          <button id="unlink-google-identity" type="button" hidden>Google連携を解除</button>
+        </section>
+        <section aria-labelledby="wage-title">
+          <h2 id="wage-title">全店舗共通の時給履歴</h2>
+          <p class="hint">時給はスタッフIDに対して1つの履歴を管理します。</p>
+          <ul id="wage-list" class="staff-list" aria-live="polite">
+            <li class="empty">スタッフを選択してください。</li>
+          </ul>
+          <form id="wage-form" class="create-grid">
+            <label>時給（円）<input name="hourlyWage" type="number" min="0" step="any" required></label>
+            <label>有効開始日<input name="effectiveFrom" type="date" required></label>
+            <div class="wide"><button id="save-wage" type="submit">時給を追加</button></div>
+          </form>
+          <p id="wage-status" class="status" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+    </main>
+  </div>
+  <script>
+    (() => {
+      const state = { staff: [], selected: null, stores: [], bulkSelectedStaffIds: new Set() };
+      const list = document.querySelector('#staff-list');
+      const status = document.querySelector('#list-status');
+      const refresh = document.querySelector('#refresh');
+      const bulkStatusForm = document.querySelector('#bulk-status-form');
+      const bulkStatusSelect = document.querySelector('#bulk-status');
+      const bulkStatusSubmit = document.querySelector('#bulk-status-submit');
+      const bulkStatusStatus = document.querySelector('#bulk-status-status');
+      const bulkSelectionStatus = document.querySelector('#bulk-selection-status');
+      const bulkRoleForm = document.querySelector('#bulk-role-form');
+      const bulkRoleSelect = document.querySelector('#bulk-role');
+      const bulkRoleSubmit = document.querySelector('#bulk-role-submit');
+      const bulkRoleStatus = document.querySelector('#bulk-role-status');
+      const bulkMembershipForm = document.querySelector('#bulk-membership-form');
+      const bulkMembershipStore = document.querySelector('#bulk-membership-store');
+      const bulkMembershipSubmit = document.querySelector('#bulk-membership-submit');
+      const bulkMembershipRemove = document.querySelector('#bulk-membership-remove');
+      const bulkMembershipStatus = document.querySelector('#bulk-membership-status');
+      const createForm = document.querySelector('#create-form');
+      const createStatus = document.querySelector('#create-status');
+      const detail = document.querySelector('#detail');
+      const nameForm = document.querySelector('#name-form');
+      const nameStatus = document.querySelector('#name-status');
+      const emailForm = document.querySelector('#email-form');
+      const emailStatus = document.querySelector('#email-status');
+      const phoneForm = document.querySelector('#phone-form');
+      const phoneStatus = document.querySelector('#phone-status');
+      const joinDateForm = document.querySelector('#join-date-form');
+      const joinDateStatus = document.querySelector('#join-date-status');
+      const noteForm = document.querySelector('#note-form');
+      const noteStatus = document.querySelector('#note-status');
+      const transportForm = document.querySelector('#transport-form');
+      const transportStatus = document.querySelector('#transport-status');
+      const shiftVisibilityForm = document.querySelector('#shift-visibility-form');
+      const shiftVisibilityStatus = document.querySelector('#shift-visibility-status');
+      const roleForm = document.querySelector('#role-form');
+      const roleStatus = document.querySelector('#role-status');
+      const statusForm = document.querySelector('#status-form');
+      const statusStatus = document.querySelector('#status-status');
+      const issuePasscodeButton = document.querySelector('#issue-passcode');
+      const passcodeAdminStatus = document.querySelector('#passcode-admin-status');
+      const issuedPasscodePanel = document.querySelector('#issued-passcode-panel');
+      const issuedPasscode = document.querySelector('#issued-passcode');
+      let passcodeRevealTimer = null;
+      const googleIdentityAdminStatus = document.querySelector('#google-identity-admin-status');
+      const unlinkGoogleIdentityButton = document.querySelector('#unlink-google-identity');
+      const membershipList = document.querySelector('#membership-list');
+      const membershipStatus = document.querySelector('#membership-status');
+      const wageList = document.querySelector('#wage-list');
+      const wageStatus = document.querySelector('#wage-status');
+      const wageForm = document.querySelector('#wage-form');
+
+      function showMessage(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle('error', isError);
+      }
+
+      function updateBulkStatusControls() {
+        const count = state.bulkSelectedStaffIds.size;
+        bulkStatusSubmit.disabled = count === 0;
+        bulkStatusSubmit.textContent = count
+          ? `選択した${count}人を${bulkStatusSelect.value === 'inactive' ? '無効' : '有効'}にする`
+          : '選択したスタッフを変更';
+      }
+
+      function updateBulkRoleControls() {
+        const count = state.bulkSelectedStaffIds.size;
+        bulkRoleSubmit.disabled = count === 0;
+        bulkRoleSubmit.textContent = count
+          ? `選択した${count}人を${bulkRoleSelect.value === 'admin' ? '管理者' : 'スタッフ'}にする`
+          : '選択したスタッフの権限を変更';
+      }
+
+      function updateBulkMembershipControls() {
+        const count = state.bulkSelectedStaffIds.size;
+        const selectedStore = state.stores.find((store) => store.storeId === bulkMembershipStore.value);
+        bulkMembershipSubmit.disabled = count === 0 || !selectedStore;
+        bulkMembershipSubmit.textContent = count && selectedStore
+          ? `選択した${count}人を「${selectedStore.name}」に所属させる`
+          : '選択したスタッフをこの店舗に所属させる';
+        bulkMembershipRemove.disabled = count === 0 || !selectedStore;
+        bulkMembershipRemove.textContent = count && selectedStore
+          ? `選択した${count}人を「${selectedStore.name}」から外す`
+          : '選択したスタッフをこの店舗から外す';
+      }
+
+      function renderBulkMembershipStores() {
+        bulkMembershipStore.replaceChildren(new Option('店舗を選択', ''));
+        for (const store of state.stores) {
+          const suffix = store.status === 'active' ? '' : ' · 利用停止';
+          bulkMembershipStore.add(new Option(`${store.name} (${store.storeId})${suffix}`, store.storeId));
+        }
+        updateBulkMembershipControls();
+      }
+
+      function updateBulkSelectionStatus(resetEmptyMessage = false) {
+        const count = state.bulkSelectedStaffIds.size;
+        if (count > 0 && !bulkSelectionStatus.classList.contains('error')) {
+          bulkSelectionStatus.textContent = `${count}人を選択中です。状態・権限・店舗所属の変更は選択した人だけが対象です。無効にするとログインがすべて解除されます。`;
+        } else if (count === 0 && resetEmptyMessage && !bulkSelectionStatus.classList.contains('error')) {
+          bulkSelectionStatus.textContent = '一覧から一括変更するスタッフを選択してください。';
+        }
+      }
+
+      function clearIssuedPasscode() {
+        if (passcodeRevealTimer !== null) window.clearTimeout(passcodeRevealTimer);
+        passcodeRevealTimer = null;
+        issuedPasscode.textContent = '';
+        issuedPasscodePanel.hidden = true;
+      }
+
+      async function issuePasscode() {
+        const staffId = state.selected;
+        if (!staffId) return;
+        if (!window.confirm('パスコードを発行または再設定します。既存のコードは無効になり、本人のすべてのログインが解除されます。実行しますか？')) return;
+        clearIssuedPasscode();
+        issuePasscodeButton.disabled = true;
+        passcodeAdminStatus.textContent = 'パスコードを発行しています…';
+        passcodeAdminStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const response = await fetch(`/api/admin/staff/${encodeURIComponent(staffId)}/passcode`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'x-csrf-token': decodeURIComponent(csrf) }
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (!response.ok) throw new Error('パスコードを発行できませんでした。スタッフの利用状態を確認して再度お試しください。');
+          const result = await response.json();
+          if (!/^\d{8}$/.test(result.passcode)) throw new Error('発行結果を確認できません。安全のため、管理者に連絡してください。');
+          if (state.selected !== staffId) return;
+          issuedPasscode.textContent = result.passcode;
+          issuedPasscodePanel.hidden = false;
+          passcodeAdminStatus.textContent = result.reset ? 'パスコードを再設定しました。対象スタッフのログインは解除されています。' : '初回パスコードを発行しました。';
+          passcodeRevealTimer = window.setTimeout(clearIssuedPasscode, 60_000);
+        } catch (error) {
+          if (state.selected === staffId) {
+            passcodeAdminStatus.textContent = error instanceof TypeError
+              ? '通信が切れ、発行結果を受け取れませんでした。再度発行すると前のコードは無効になります。'
+              : error.message;
+            passcodeAdminStatus.classList.add('error');
+          }
+        } finally {
+          issuePasscodeButton.disabled = false;
+        }
+      }
+
+      async function revokeStaffMcpConnections() {
+        const staffId = state.selected;
+        if (!staffId) return;
+        if (!window.confirm('このスタッフが許可した外部AIのアクセスをすべて解除しますか？')) return;
+        const button = document.querySelector('#revoke-mcp-connections');
+        const status = document.querySelector('#mcp-admin-status');
+        button.disabled = true;
+        status.textContent = '外部AI連携を解除しています…';
+        status.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const response = await fetch(`/api/admin/staff/${encodeURIComponent(staffId)}/mcp-connections`, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: { 'x-csrf-token': decodeURIComponent(csrf) }
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (!response.ok) throw new Error('外部AI連携を解除できませんでした。再度お試しください。');
+          if (state.selected === staffId) status.textContent = '外部AI連携を解除しました。';
+        } catch (error) {
+          if (state.selected === staffId) {
+            status.textContent = error.message;
+            status.classList.add('error');
+          }
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function loadStaffGoogleIdentity(staffId) {
+        if (!staffId) return;
+        unlinkGoogleIdentityButton.hidden = true;
+        document.querySelector('#mcp-admin-status').textContent = '';
+        googleIdentityAdminStatus.textContent = 'Google連携状態を読み込み中…';
+        googleIdentityAdminStatus.classList.remove('error');
+        try {
+          const response = await fetch(`/api/admin/staff/${encodeURIComponent(staffId)}/google-identity`, {
+            credentials: 'same-origin'
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (!response.ok) throw new Error('Google連携状態を読み込めませんでした。');
+          const status = await response.json();
+          if (state.selected !== staffId) return;
+          if (status.linked) {
+            googleIdentityAdminStatus.textContent = 'Googleアカウント連携済みです。';
+            unlinkGoogleIdentityButton.hidden = false;
+          } else if (status.emailBootstrapEligible) {
+            googleIdentityAdminStatus.textContent = '未連携（登録メールアドレスで初回Googleログイン時に自動連携されます）';
+            unlinkGoogleIdentityButton.hidden = true;
+          } else {
+            googleIdentityAdminStatus.textContent = '未連携（メールアドレスを登録するか、パスコードログイン後に本人が連携できます）';
+            unlinkGoogleIdentityButton.hidden = true;
+          }
+        } catch (error) {
+          if (state.selected === staffId) {
+            googleIdentityAdminStatus.textContent = error.message || 'Google連携状態を読み込めませんでした。';
+            googleIdentityAdminStatus.classList.add('error');
+          }
+        }
+      }
+
+      async function unlinkStaffGoogleIdentity() {
+        const staffId = state.selected;
+        if (!staffId) return;
+        if (!window.confirm('このスタッフのGoogle連携を解除しますか？対象スタッフの現在のログインは解除されます。')) return;
+        unlinkGoogleIdentityButton.disabled = true;
+        googleIdentityAdminStatus.textContent = 'Google連携を解除しています…';
+        googleIdentityAdminStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const response = await fetch(`/api/admin/staff/${encodeURIComponent(staffId)}/google-identity`, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: { 'x-csrf-token': decodeURIComponent(csrf) }
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (response.status === 409) {
+            throw new Error('最後の有効な認証手段となるため解除できません。先にパスコードを発行・有効化してください。');
+          }
+          if (!response.ok) {
+            throw new Error('Google連携を解除できませんでした。スタッフの状態を確認して再度お試しください。');
+          }
+          if (state.selected !== staffId) return;
+          await loadStaffGoogleIdentity(staffId);
+          googleIdentityAdminStatus.textContent = 'Google連携を解除しました。対象スタッフのログインは解除されています。';
+        } catch (error) {
+          if (state.selected === staffId) {
+            googleIdentityAdminStatus.textContent = error.message;
+            googleIdentityAdminStatus.classList.add('error');
+          }
+        } finally {
+          unlinkGoogleIdentityButton.disabled = false;
+        }
+      }
+
+      function getStoreBadgeClass(storeId) {
+        if (!Array.isArray(state.stores) || state.stores.length === 0) return 'store-color-0';
+        const index = state.stores.findIndex((s) => s.storeId === storeId);
+        return `store-color-${index >= 0 ? index % 4 : 0}`;
+      }
+
+      function renderStaffList() {
+        list.replaceChildren();
+        if (!state.staff.length) {
+          const empty = document.createElement('li');
+          empty.className = 'empty';
+          empty.textContent = 'スタッフはまだ登録されていません。';
+          list.append(empty);
+          updateBulkStatusControls();
+          updateBulkRoleControls();
+          updateBulkMembershipControls();
+          updateBulkSelectionStatus();
+          return;
+        }
+        for (const person of state.staff) {
+          const row = document.createElement('li');
+          row.className = 'staff-row';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'staff-bulk-select';
+          checkbox.checked = state.bulkSelectedStaffIds.has(person.staffId);
+          checkbox.setAttribute('aria-label', `${person.name}さんを一括変更の対象に選択`);
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked && state.bulkSelectedStaffIds.size >= 100) {
+              checkbox.checked = false;
+              bulkSelectionStatus.textContent = '一度に選択できるのは100人までです。';
+              bulkSelectionStatus.classList.add('error');
+              return;
+            }
+            if (checkbox.checked) state.bulkSelectedStaffIds.add(person.staffId);
+            else state.bulkSelectedStaffIds.delete(person.staffId);
+            bulkSelectionStatus.classList.remove('error');
+            updateBulkStatusControls();
+            updateBulkRoleControls();
+            updateBulkMembershipControls();
+            updateBulkSelectionStatus(true);
+          });
+          const identity = document.createElement('button');
+          identity.type = 'button';
+          identity.className = 'staff-select';
+          identity.dataset.staffId = person.staffId;
+          identity.setAttribute('aria-pressed', String(person.staffId === state.selected));
+          const name = document.createElement('span');
+          name.className = 'staff-name';
+          name.textContent = person.name;
+          const meta = document.createElement('span');
+          meta.className = 'staff-meta';
+          meta.textContent = `${person.staffId} · ${person.role === 'admin' ? '管理者' : 'スタッフ'} · ${person.status === 'active' ? '有効' : '無効'}`;
+          const badges = document.createElement('div');
+          badges.className = 'store-badges';
+          const storeIds = state.membershipsByStaff?.get(person.staffId);
+          if (storeIds && storeIds.size > 0) {
+            for (const sid of storeIds) {
+              const storeObj = state.stores.find((s) => s.storeId === sid);
+              const badge = document.createElement('span');
+              badge.className = `store-badge ${getStoreBadgeClass(sid)}`;
+              badge.textContent = storeObj ? storeObj.name : sid;
+              badges.append(badge);
+            }
+          } else if (state.membershipsLoaded) {
+            const badge = document.createElement('span');
+            badge.className = 'store-badge empty-store';
+            badge.textContent = '店舗未所属';
+            badges.append(badge);
+          } else {
+            const badge = document.createElement('span');
+            badge.className = 'store-badge load-failed';
+            badge.textContent = '所属未取得';
+            badges.append(badge);
+          }
+          identity.append(name, meta, badges);
+          identity.addEventListener('click', () => selectStaff(person.staffId));
+          row.append(checkbox, identity);
+          list.append(row);
+        }
+        updateBulkStatusControls();
+        updateBulkRoleControls();
+        updateBulkMembershipControls();
+        updateBulkSelectionStatus();
+      }
+
+      async function loadStaff() {
+        refresh.disabled = true;
+        showMessage('スタッフを読み込み中…');
+        try {
+          const response = await fetch('/api/staff', { credentials: 'same-origin' });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (!response.ok) throw new Error('スタッフ一覧を読み込めませんでした。時間をおいて再度お試しください。');
+          const staff = await response.json();
+          const storesResponse = await fetch('/api/stores', { credentials: 'same-origin' });
+          if (storesResponse.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (!storesResponse.ok) throw new Error('店舗一覧を読み込めませんでした。時間をおいて再度お試しください。');
+          state.stores = await storesResponse.json();
+          state.membershipsByStaff = new Map();
+          state.membershipsLoaded = false;
+          let membershipFetchFailed = false;
+          try {
+            const activeStores = state.stores.filter((s) => s.status === 'active');
+            const storeStaffLists = await Promise.all(
+              activeStores.map((s) => fetch(`/api/stores/${encodeURIComponent(s.storeId)}/staff`, { credentials: 'same-origin' })
+                .then((r) => {
+                  if (!r.ok) {
+                    membershipFetchFailed = true;
+                    return [];
+                  }
+                  return r.json();
+                })
+                .then((list) => ({ storeId: s.storeId, list }))
+                .catch(() => {
+                  membershipFetchFailed = true;
+                  return { storeId: s.storeId, list: [] };
+                }))
+            );
+            for (const { storeId: sid, list: sList } of storeStaffLists) {
+              if (!Array.isArray(sList)) continue;
+              for (const member of sList) {
+                if (!state.membershipsByStaff.has(member.staffId)) {
+                  state.membershipsByStaff.set(member.staffId, new Set());
+                }
+                state.membershipsByStaff.get(member.staffId).add(sid);
+              }
+            }
+            state.membershipsLoaded = !membershipFetchFailed;
+            if (membershipFetchFailed) {
+              showMessage('一部の店舗所属情報を取得できませんでした。再読み込みをお試しください。', true);
+            }
+          } catch (memError) {
+            state.membershipsLoaded = false;
+            showMessage('店舗所属情報を読み込めませんでした。', true);
+          }
+          renderBulkMembershipStores();
+          state.staff = staff;
+          const existingStaffIds = new Set(staff.map((person) => person.staffId));
+          state.bulkSelectedStaffIds = new Set(
+            [...state.bulkSelectedStaffIds].filter((staffId) => existingStaffIds.has(staffId))
+          );
+          renderStaffList();
+          if (!staff.length) {
+            showMessage('');
+            return;
+          }
+          showMessage(`${staff.length}人のスタッフを表示しています。`);
+        } catch (error) {
+          list.replaceChildren();
+          const empty = document.createElement('li');
+          empty.className = 'empty';
+          empty.textContent = 'スタッフ一覧を表示できません。';
+          list.append(empty);
+          showMessage(error.message, true);
+        } finally {
+          refresh.disabled = false;
+        }
+      }
+
+      async function createStaff(event) {
+        event.preventDefault();
+        const submit = document.querySelector('#create-submit');
+        submit.disabled = true;
+        showCreateMessage('スタッフを登録中…');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const values = Object.fromEntries(new FormData(createForm).entries());
+          const response = await fetch('/api/staff', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(csrf) },
+            body: JSON.stringify({
+              staffId: values.staffId,
+              name: values.name,
+              email: null,
+              role: 'staff',
+              joinDate: values.joinDate,
+              phone: '',
+              note: '',
+              transportCost: null,
+              shiftVisibility: ''
+            })
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (response.status === 409) throw new Error('同じスタッフIDまたはメールアドレスが登録されています。');
+          if (!response.ok) throw new Error('登録できませんでした。入力内容を確認してください。');
+          const created = await response.json();
+          createForm.reset();
+          await loadStaff();
+          showCreateMessage(`${created.name}さんを登録しました。`);
+        } catch (error) {
+          showCreateMessage(error.message, true);
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      function showCreateMessage(message, isError = false) {
+        createStatus.textContent = message;
+        createStatus.classList.toggle('error', isError);
+      }
+
+      async function selectStaff(staffId) {
+        if ((issuePasscodeButton.disabled || unlinkGoogleIdentityButton.disabled) && state.selected !== staffId) return;
+        const person = state.staff.find((item) => item.staffId === staffId);
+        if (!person) return;
+        state.selected = staffId;
+        clearIssuedPasscode();
+        passcodeAdminStatus.textContent = '';
+        passcodeAdminStatus.classList.remove('error');
+        googleIdentityAdminStatus.textContent = 'Google連携状態を読み込み中…';
+        googleIdentityAdminStatus.classList.remove('error');
+        unlinkGoogleIdentityButton.hidden = true;
+        detail.hidden = false;
+        document.querySelector('#selected-id').textContent = person.staffId;
+        nameForm.elements.name.value = person.name;
+        emailForm.elements.email.value = person.email || '';
+        phoneForm.elements.phone.value = person.phone || '';
+        joinDateForm.elements.joinDate.value = person.joinDate || '';
+        noteForm.elements.note.value = person.note || '';
+        transportForm.elements.transportCost.value = person.transportCostConfigured ? String(person.transportCost) : '';
+        shiftVisibilityForm.elements.shiftVisibility.value = person.shiftVisibility || '';
+        roleForm.elements.role.value = person.role;
+        statusForm.elements.status.value = person.status;
+        nameStatus.textContent = '';
+        emailStatus.textContent = '';
+        phoneStatus.textContent = '';
+        joinDateStatus.textContent = '';
+        noteStatus.textContent = '';
+        transportStatus.textContent = '';
+        shiftVisibilityStatus.textContent = '';
+        roleStatus.textContent = '';
+        statusStatus.textContent = '';
+        membershipStatus.textContent = '店舗所属を読み込み中…';
+        membershipStatus.classList.remove('error');
+        wageStatus.textContent = '時給履歴を読み込み中…';
+        wageStatus.classList.remove('error');
+        wageForm.reset();
+        for (const button of list.querySelectorAll('.staff-select')) {
+          button.setAttribute('aria-pressed', String(button.dataset.staffId === staffId));
+        }
+        await Promise.all([loadMemberships(staffId), loadWages(staffId), loadStaffGoogleIdentity(staffId)]);
+      }
+
+      async function loadWages(staffId) {
+        wageList.replaceChildren();
+        try {
+          const response = await fetch(`/api/staff/${encodeURIComponent(staffId)}/wages`, { credentials: 'same-origin' });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return false;
+          }
+          if (!response.ok) throw new Error('時給履歴を読み込めませんでした。');
+          const wages = await response.json();
+          if (state.selected !== staffId) return false;
+          if (!wages.length) {
+            const empty = document.createElement('li');
+            empty.className = 'empty';
+            empty.textContent = '時給履歴は登録されていません。';
+            wageList.append(empty);
+            wageStatus.textContent = '';
+            return true;
+          }
+          for (const wage of wages) {
+            const row = document.createElement('li');
+            row.className = 'staff-row';
+            const details = document.createElement('div');
+            const amount = document.createElement('strong');
+            amount.textContent = `時給 ${Number(wage.hourlyWage).toLocaleString('ja-JP', { maximumFractionDigits: 2 })}円`;
+            const period = document.createElement('div');
+            period.className = 'staff-meta';
+            period.textContent = `${wage.effectiveFrom} ～ ${wage.effectiveTo || '現在'}`;
+            details.append(amount, period);
+            row.append(details);
+            wageList.append(row);
+          }
+          wageStatus.textContent = `${wages.length}件の時給履歴を開始日が新しい順に表示しています。`;
+          return true;
+        } catch (error) {
+          if (state.selected !== staffId) return false;
+          wageList.replaceChildren();
+          const failure = document.createElement('li');
+          failure.className = 'empty';
+          failure.textContent = '時給履歴を表示できません。';
+          wageList.append(failure);
+          wageStatus.textContent = error.message;
+          wageStatus.classList.add('error');
+          return false;
+        }
+      }
+
+      async function loadMemberships(staffId) {
+        membershipList.replaceChildren();
+        if (!state.stores.length) {
+          const empty = document.createElement('li');
+          empty.className = 'empty';
+          empty.textContent = '店舗がまだ登録されていません。';
+          membershipList.append(empty);
+          membershipStatus.textContent = '';
+          return;
+        }
+        try {
+          const membershipsByStore = await Promise.all(state.stores.map(async (store) => {
+            const response = await fetch(`/api/stores/${encodeURIComponent(store.storeId)}/staff`, { credentials: 'same-origin' });
+            if (response.status === 401) {
+              window.location.assign('/login');
+              throw new Error('ログイン状態を確認できません。');
+            }
+            if (!response.ok) throw new Error('店舗所属を読み込めませんでした。');
+            const staff = await response.json();
+            return { store, isMember: staff.some((person) => person.staffId === staffId) };
+          }));
+          if (state.selected !== staffId) return;
+          for (const { store, isMember } of membershipsByStore) {
+            const row = document.createElement('li');
+            row.className = 'membership-row';
+            const label = document.createElement('label');
+            label.className = 'membership-label';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = isMember;
+            checkbox.dataset.storeId = store.storeId;
+            checkbox.addEventListener('change', updateMembership);
+            const name = document.createElement('span');
+            name.textContent = `${store.name} (${store.storeId})${store.status === 'active' ? '' : ' · 利用停止'}`;
+            label.append(checkbox, name);
+            row.append(label);
+            membershipList.append(row);
+          }
+          membershipStatus.textContent = 'チェックを切り替えると店舗所属を保存します。';
+        } catch (error) {
+          if (state.selected !== staffId) return;
+          membershipList.replaceChildren();
+          const empty = document.createElement('li');
+          empty.className = 'empty';
+          empty.textContent = '店舗所属を表示できません。';
+          membershipList.append(empty);
+          membershipStatus.textContent = error.message;
+          membershipStatus.classList.add('error');
+        }
+      }
+
+      async function updateMembership(event) {
+        const checkbox = event.currentTarget;
+        const staffId = state.selected;
+        const storeId = checkbox.dataset.storeId;
+        const shouldAdd = checkbox.checked;
+        if (!staffId || !storeId) return;
+        checkbox.disabled = true;
+        membershipStatus.textContent = '店舗所属を保存中…';
+        membershipStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const response = await fetch(`/api/stores/${encodeURIComponent(storeId)}/staff/${encodeURIComponent(staffId)}`, {
+            method: shouldAdd ? 'PUT' : 'DELETE',
+            credentials: 'same-origin',
+            headers: { 'x-csrf-token': decodeURIComponent(csrf) }
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (!response.ok) throw new Error('店舗所属を保存できませんでした。画面を更新して再度お試しください。');
+          if (!state.membershipsByStaff) state.membershipsByStaff = new Map();
+          if (!state.membershipsByStaff.has(staffId)) state.membershipsByStaff.set(staffId, new Set());
+          if (shouldAdd) state.membershipsByStaff.get(staffId).add(storeId);
+          else state.membershipsByStaff.get(staffId).delete(storeId);
+          renderStaffList();
+          membershipStatus.textContent = shouldAdd ? '店舗に所属させました。' : 'この店舗の所属を解除しました。';
+        } catch (error) {
+          checkbox.checked = !shouldAdd;
+          membershipStatus.textContent = error.message;
+          membershipStatus.classList.add('error');
+        } finally {
+          checkbox.disabled = false;
+        }
+      }
+
+      async function updateProfileField(staffId, field, value) {
+        const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+        if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+        const latestResponse = await fetch('/api/staff', { credentials: 'same-origin' });
+        if (latestResponse.status === 401) {
+          window.location.assign('/login');
+          return null;
+        }
+        if (!latestResponse.ok) throw new Error('最新のスタッフ情報を読み込めませんでした。保存せずに画面を確認してください。');
+        const latestStaff = await latestResponse.json();
+        const latest = latestStaff.find((item) => item.staffId === staffId);
+        if (!latest) throw new Error('選択したスタッフが見つかりません。一覧を更新してください。');
+        const payload = {
+          name: latest.name,
+          email: latest.email,
+          role: latest.role,
+          phone: latest.phone,
+          joinDate: latest.joinDate,
+          note: latest.note,
+          transportCost: latest.transportCostConfigured ? Number(latest.transportCost) : null,
+          shiftVisibility: latest.shiftVisibility
+        };
+        payload[field] = field === 'email' && value === '' ? null : value;
+        const response = await fetch(`/api/staff/${encodeURIComponent(staffId)}`, {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(csrf) },
+          body: JSON.stringify(payload)
+        });
+        if (response.status === 401) {
+          window.location.assign('/login');
+          return null;
+        }
+        if (response.status === 409 && field === 'email') throw new Error('このメールアドレスは別のスタッフに登録されています。');
+        if (!response.ok) throw new Error('保存できませんでした。最新のスタッフ情報を読み直してから再度お試しください。');
+        return response.json();
+      }
+
+      function applyProfileUpdate(updated) {
+        state.staff = state.staff.map((item) => item.staffId === updated.staffId ? updated : item);
+        nameForm.elements.name.value = updated.name;
+        emailForm.elements.email.value = updated.email || '';
+        phoneForm.elements.phone.value = updated.phone || '';
+        joinDateForm.elements.joinDate.value = updated.joinDate || '';
+        noteForm.elements.note.value = updated.note || '';
+        transportForm.elements.transportCost.value = updated.transportCostConfigured ? String(updated.transportCost) : '';
+        shiftVisibilityForm.elements.shiftVisibility.value = updated.shiftVisibility || '';
+        roleForm.elements.role.value = updated.role;
+        statusForm.elements.status.value = updated.status;
+        renderStaffList();
+      }
+
+      async function saveName(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-name');
+        submit.disabled = true;
+        nameStatus.textContent = '氏名を保存中…';
+        nameStatus.classList.remove('error');
+        try {
+          const updated = await updateProfileField(staffId, 'name', nameForm.elements.name.value);
+          if (!updated) return;
+          applyProfileUpdate(updated);
+          nameStatus.textContent = '氏名を保存しました。';
+        } catch (error) {
+          nameStatus.textContent = error.message;
+          nameStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function saveEmail(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-email');
+        submit.disabled = true;
+        emailStatus.textContent = 'メールを保存中…';
+        emailStatus.classList.remove('error');
+        try {
+          const updated = await updateProfileField(staffId, 'email', emailForm.elements.email.value.trim());
+          if (!updated) return;
+          applyProfileUpdate(updated);
+          emailStatus.textContent = 'メールを保存しました。';
+          await loadStaffGoogleIdentity(staffId);
+        } catch (error) {
+          emailStatus.textContent = error.message;
+          emailStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function savePhone(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-phone');
+        submit.disabled = true;
+        phoneStatus.textContent = '電話番号を保存中…';
+        phoneStatus.classList.remove('error');
+        try {
+          const updated = await updateProfileField(staffId, 'phone', phoneForm.elements.phone.value.trim());
+          if (!updated) return;
+          applyProfileUpdate(updated);
+          phoneStatus.textContent = '電話番号を保存しました。';
+        } catch (error) {
+          phoneStatus.textContent = error.message;
+          phoneStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function saveJoinDate(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-join-date');
+        submit.disabled = true;
+        joinDateStatus.textContent = '入社日を保存中…';
+        joinDateStatus.classList.remove('error');
+        try {
+          const updated = await updateProfileField(staffId, 'joinDate', joinDateForm.elements.joinDate.value);
+          if (!updated) return;
+          applyProfileUpdate(updated);
+          joinDateStatus.textContent = '入社日を保存しました。';
+        } catch (error) {
+          joinDateStatus.textContent = error.message;
+          joinDateStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function saveNote(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-note');
+        submit.disabled = true;
+        noteStatus.textContent = '管理メモを保存中…';
+        noteStatus.classList.remove('error');
+        try {
+          const updated = await updateProfileField(staffId, 'note', noteForm.elements.note.value);
+          if (!updated) return;
+          applyProfileUpdate(updated);
+          noteStatus.textContent = '管理メモを保存しました。';
+        } catch (error) {
+          noteStatus.textContent = error.message;
+          noteStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function saveTransportCost(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-transport');
+        submit.disabled = true;
+        transportStatus.textContent = '交通費を保存中…';
+        transportStatus.classList.remove('error');
+        try {
+          const rawCost = transportForm.elements.transportCost.value.trim();
+          const cost = rawCost === '' ? null : Number(rawCost);
+          if (cost !== null && (!Number.isFinite(cost) || cost < 0)) throw new Error('交通費は0以上の数値で入力してください。');
+          const updated = await updateProfileField(staffId, 'transportCost', cost);
+          if (!updated) return;
+          applyProfileUpdate(updated);
+          transportStatus.textContent = updated.transportCostConfigured ? '交通費を保存しました。' : '標準交通費を未設定にしました。';
+        } catch (error) {
+          transportStatus.textContent = error.message;
+          transportStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function saveShiftVisibility(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-shift-visibility');
+        submit.disabled = true;
+        shiftVisibilityStatus.textContent = '表示設定を保存中…';
+        shiftVisibilityStatus.classList.remove('error');
+        try {
+          const updated = await updateProfileField(staffId, 'shiftVisibility', shiftVisibilityForm.elements.shiftVisibility.value);
+          if (!updated) return;
+          applyProfileUpdate(updated);
+          shiftVisibilityStatus.textContent = '表示設定を保存しました。';
+        } catch (error) {
+          shiftVisibilityStatus.textContent = error.message;
+          shiftVisibilityStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function saveRole(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-role');
+        submit.disabled = true;
+        roleStatus.textContent = '権限を保存中…';
+        roleStatus.classList.remove('error');
+        try {
+          const updated = await updateProfileField(staffId, 'role', roleForm.elements.role.value);
+          if (!updated) return;
+          applyProfileUpdate(updated);
+          roleStatus.textContent = '権限を保存しました。';
+        } catch (error) {
+          roleStatus.textContent = error.message;
+          roleStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function saveStatus(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-status');
+        submit.disabled = true;
+        statusStatus.textContent = '利用状態を保存中…';
+        statusStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const response = await fetch(`/api/staff/${encodeURIComponent(staffId)}/status`, {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(csrf) },
+            body: JSON.stringify({ status: statusForm.elements.status.value })
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (response.status === 409) throw new Error('このスタッフの利用状態を変更できません。管理者の状態を確認してください。');
+          if (!response.ok) throw new Error('保存できませんでした。最新のスタッフ情報を読み直してから再度お試しください。');
+          const updated = await response.json();
+          applyProfileUpdate(updated);
+          statusStatus.textContent = '利用状態を保存しました。';
+        } catch (error) {
+          statusStatus.textContent = error.message;
+          statusStatus.classList.add('error');
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      async function saveBulkStatus(event) {
+        event.preventDefault();
+        const staffIds = [...state.bulkSelectedStaffIds];
+        if (!staffIds.length) {
+          bulkStatusStatus.textContent = '対象スタッフを選択してください。';
+          bulkStatusStatus.classList.add('error');
+          return;
+        }
+        const targetStatus = bulkStatusSelect.value;
+        if (targetStatus === 'inactive' && !window.confirm(`${staffIds.length}人を無効にします。対象者のログインはすべて解除されます。実行しますか？`)) return;
+
+        bulkStatusSubmit.disabled = true;
+        bulkStatusStatus.textContent = '選択したスタッフの利用状態を更新しています…';
+        bulkStatusStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const response = await fetch('/api/admin/staff/bulk-status', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(csrf) },
+            body: JSON.stringify({ staffIds, status: targetStatus })
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (response.status === 409) throw new Error('一括変更できません。最後に残る有効な管理者の状態を確認してください。選択した全員に変更を適用していません。');
+          if (response.status === 404) throw new Error('選択したスタッフが見つかりません。更新して一覧から選び直してください。変更は適用されていません。');
+          if (response.status === 400) throw new Error('選択内容または利用状態を確認してください。変更は適用されていません。');
+          if (!response.ok) throw new Error('一括変更に失敗しました。最新の一覧を読み込んで状態を確認してください。');
+          const results = await response.json();
+          if (!Array.isArray(results) || results.length !== staffIds.length || results.some((item) => !item || typeof item.staffId !== 'string' || typeof item.name !== 'string' || item.status !== targetStatus)) {
+            throw new Error('一括変更の結果を確認できません。最新の一覧を読み込んで状態を確認してください。');
+          }
+          for (const updated of results) applyProfileUpdate(updated);
+          state.bulkSelectedStaffIds.clear();
+          updateBulkStatusControls();
+          updateBulkRoleControls();
+          updateBulkSelectionStatus(true);
+          await loadStaff();
+          bulkStatusStatus.textContent = results.map((item) => `${item.name}（${item.staffId}）: ${item.status === 'active' ? '有効' : '無効'}`).join('、');
+          bulkStatusStatus.classList.remove('error');
+        } catch (error) {
+          bulkStatusStatus.textContent = error.message;
+          bulkStatusStatus.classList.add('error');
+        } finally {
+          updateBulkStatusControls();
+        }
+      }
+
+      async function saveBulkRole(event) {
+        event.preventDefault();
+        const staffIds = [...state.bulkSelectedStaffIds];
+        if (!staffIds.length) {
+          bulkRoleStatus.textContent = '対象スタッフを選択してください。';
+          bulkRoleStatus.classList.add('error');
+          return;
+        }
+        const targetRole = bulkRoleSelect.value;
+        if (targetRole === 'admin' && !window.confirm(`${staffIds.length}人に管理者権限を付与します。管理画面とスタッフ情報の閲覧・変更が可能になります。実行しますか？`)) return;
+
+        bulkRoleSubmit.disabled = true;
+        bulkRoleStatus.textContent = '選択したスタッフの権限を更新しています…';
+        bulkRoleStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const response = await fetch('/api/admin/staff/bulk-role', {
+            method: 'PATCH',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(csrf) },
+            body: JSON.stringify({ staffIds, role: targetRole })
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (response.status === 409) throw new Error('最後の有効な管理者はスタッフへ変更できません。選択した全員に変更を適用していません。');
+          if (response.status === 404) throw new Error('選択したスタッフが見つかりません。更新して一覧から選び直してください。変更は適用されていません。');
+          if (response.status === 400) throw new Error('一括変更には有効なスタッフを選び、管理者またはスタッフの権限を指定してください。変更は適用されていません。');
+          if (!response.ok) throw new Error('権限の一括変更に失敗しました。最新の一覧を読み込んで状態を確認してください。');
+          const results = await response.json();
+          if (!Array.isArray(results) || results.length !== staffIds.length || results.some((item) => !item || typeof item.staffId !== 'string' || typeof item.name !== 'string' || item.role !== targetRole)) {
+            throw new Error('権限の一括変更結果を確認できません。最新の一覧を読み込んで状態を確認してください。');
+          }
+          for (const updated of results) applyProfileUpdate(updated);
+          state.bulkSelectedStaffIds.clear();
+          updateBulkStatusControls();
+          updateBulkRoleControls();
+          updateBulkSelectionStatus(true);
+          await loadStaff();
+          bulkRoleStatus.textContent = results.map((item) => `${item.name}（${item.staffId}）: ${item.role === 'admin' ? '管理者' : 'スタッフ'}`).join('、');
+          bulkRoleStatus.classList.remove('error');
+        } catch (error) {
+          bulkRoleStatus.textContent = error.message;
+          bulkRoleStatus.classList.add('error');
+        } finally {
+          updateBulkRoleControls();
+        }
+      }
+
+      async function saveBulkMembership(event) {
+        event.preventDefault();
+        const staffIds = [...state.bulkSelectedStaffIds];
+        const storeId = bulkMembershipStore.value;
+        const store = state.stores.find((item) => item.storeId === storeId);
+        if (!staffIds.length || !store) {
+          bulkMembershipStatus.textContent = 'スタッフと所属先店舗を選択してください。';
+          bulkMembershipStatus.classList.add('error');
+          return;
+        }
+
+        bulkMembershipSubmit.disabled = true;
+        bulkMembershipStatus.textContent = '店舗所属を一括登録しています…';
+        bulkMembershipStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const response = await fetch(`/api/admin/stores/${encodeURIComponent(storeId)}/staff-memberships`, {
+            method: 'PUT',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(csrf) },
+            body: JSON.stringify({ staffIds })
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (response.status === 404) throw new Error('店舗またはスタッフが見つかりません。選択した全員を登録していません。画面を更新してください。');
+          if (response.status === 400) throw new Error('一括登録できるのは重複のないスタッフ100人までです。変更は適用されていません。');
+          if (!response.ok) throw new Error('店舗所属の一括登録に失敗しました。画面を更新して状態を確認してください。');
+          const results = await response.json();
+          if (!Array.isArray(results) || results.length !== staffIds.length || results.some((item, index) => !item || item.staffId !== staffIds[index] || typeof item.name !== 'string' || item.storeId !== storeId || typeof item.alreadyMember !== 'boolean')) {
+            throw new Error('店舗所属の一括登録結果を確認できません。画面を更新して状態を確認してください。');
+          }
+          bulkMembershipStatus.textContent = results.map((item) => `${item.name}（${item.staffId}）: ${item.alreadyMember ? '所属済み' : '所属を追加'}`).join('、');
+          bulkMembershipStatus.classList.remove('error');
+          if (state.membershipsByStaff) {
+            for (const item of results) {
+              if (!state.membershipsByStaff.has(item.staffId)) {
+                state.membershipsByStaff.set(item.staffId, new Set());
+              }
+              state.membershipsByStaff.get(item.staffId).add(storeId);
+            }
+            renderStaffList();
+          }
+          if (state.selected && staffIds.includes(state.selected)) await loadMemberships(state.selected);
+        } catch (error) {
+          bulkMembershipStatus.textContent = error instanceof TypeError
+            ? '通信が切れ、登録結果を受け取れませんでした。画面を更新して所属状態を確認してください。'
+            : error.message;
+          bulkMembershipStatus.classList.add('error');
+        } finally {
+          updateBulkMembershipControls();
+        }
+      }
+
+      async function removeBulkMembership() {
+        const staffIds = [...state.bulkSelectedStaffIds];
+        const storeId = bulkMembershipStore.value;
+        const store = state.stores.find((item) => item.storeId === storeId);
+        if (!staffIds.length || !store) {
+          bulkMembershipStatus.textContent = 'スタッフと所属先店舗を選択してください。';
+          bulkMembershipStatus.classList.add('error');
+          return;
+        }
+
+        bulkMembershipSubmit.disabled = true;
+        bulkMembershipRemove.disabled = true;
+        bulkMembershipStatus.textContent = '店舗所属を一括解除しています…';
+        bulkMembershipStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const results = await Promise.all(staffIds.map(async (staffId) => {
+            const person = state.staff.find((item) => item.staffId === staffId);
+            const name = person?.name || staffId;
+            try {
+              const response = await fetch(`/api/stores/${encodeURIComponent(storeId)}/staff/${encodeURIComponent(staffId)}`, {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: { 'x-csrf-token': decodeURIComponent(csrf) }
+              });
+              if (response.status === 401) return { unauthorized: true };
+              if (!response.ok) return { staffId, name, ok: false };
+              return { staffId, name, ok: true };
+            } catch (_) {
+              return { staffId, name, ok: false };
+            }
+          }));
+          if (results.some((item) => item.unauthorized)) {
+            window.location.assign('/login');
+            return;
+          }
+          let anySuccess = false;
+          let anyError = false;
+          for (const item of results) {
+            if (item.ok) {
+              anySuccess = true;
+              state.membershipsByStaff?.get(item.staffId)?.delete(storeId);
+            } else {
+              anyError = true;
+            }
+          }
+          if (anySuccess) {
+            renderStaffList();
+            if (state.selected && staffIds.includes(state.selected)) await loadMemberships(state.selected);
+          }
+          bulkMembershipStatus.textContent = results.map((item) => `${item.name}（${item.staffId}）: ${item.ok ? '所属を解除' : '解除失敗'}`).join('、');
+          bulkMembershipStatus.classList.toggle('error', anyError);
+        } catch (error) {
+          bulkMembershipStatus.textContent = error.message;
+          bulkMembershipStatus.classList.add('error');
+        } finally {
+          updateBulkMembershipControls();
+        }
+      }
+
+      async function saveWage(event) {
+        event.preventDefault();
+        const staffId = state.selected;
+        if (!staffId) return;
+        const submit = document.querySelector('#save-wage');
+        submit.disabled = true;
+        wageStatus.textContent = '時給を登録中…';
+        wageStatus.classList.remove('error');
+        try {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (!csrf) throw new Error('セキュリティトークンを確認できません。ページを再読み込みしてください。');
+          const hourlyWage = Number(wageForm.elements.hourlyWage.value);
+          if (!Number.isFinite(hourlyWage) || hourlyWage < 0) throw new Error('時給は0以上の数値で入力してください。');
+          const response = await fetch(`/api/staff/${encodeURIComponent(staffId)}/wages`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': decodeURIComponent(csrf) },
+            body: JSON.stringify({ hourlyWage, effectiveFrom: wageForm.elements.effectiveFrom.value })
+          });
+          if (response.status === 401) {
+            window.location.assign('/login');
+            return;
+          }
+          if (response.status === 409) throw new Error('同じ有効開始日の時給がすでに登録されています。');
+          if (response.status === 400) throw new Error('時給または有効開始日を確認してください。');
+          if (!response.ok) throw new Error('時給を登録できませんでした。入力内容を確認してください。');
+          wageForm.reset();
+          const refreshed = await loadWages(staffId);
+          if (refreshed) wageStatus.textContent = '時給を登録し、履歴を更新しました。';
+        } catch (error) {
+          await loadWages(staffId);
+          if (state.selected === staffId) {
+            wageStatus.textContent = error.message;
+            wageStatus.classList.add('error');
+          }
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      refresh.addEventListener('click', loadStaff);
+      bulkStatusForm.addEventListener('submit', saveBulkStatus);
+      bulkStatusSelect.addEventListener('change', updateBulkStatusControls);
+      bulkRoleForm.addEventListener('submit', saveBulkRole);
+      bulkRoleSelect.addEventListener('change', updateBulkRoleControls);
+      bulkMembershipForm.addEventListener('submit', saveBulkMembership);
+      bulkMembershipStore.addEventListener('change', updateBulkMembershipControls);
+      bulkMembershipRemove.addEventListener('click', removeBulkMembership);
+      createForm.addEventListener('submit', createStaff);
+      nameForm.addEventListener('submit', saveName);
+      emailForm.addEventListener('submit', saveEmail);
+      phoneForm.addEventListener('submit', savePhone);
+      joinDateForm.addEventListener('submit', saveJoinDate);
+      noteForm.addEventListener('submit', saveNote);
+      transportForm.addEventListener('submit', saveTransportCost);
+      shiftVisibilityForm.addEventListener('submit', saveShiftVisibility);
+      roleForm.addEventListener('submit', saveRole);
+      statusForm.addEventListener('submit', saveStatus);
+      issuePasscodeButton.addEventListener('click', issuePasscode);
+      document.querySelector('#dismiss-passcode').addEventListener('click', clearIssuedPasscode);
+      unlinkGoogleIdentityButton.addEventListener('click', unlinkStaffGoogleIdentity);
+      document.querySelector('#revoke-mcp-connections').addEventListener('click', revokeStaffMcpConnections);
+      wageForm.addEventListener('submit', saveWage);
+      loadStaff();
+    })();
+  </script>
+  <script src="/admin-shell.js" defer></script>
+</body>
+</html>

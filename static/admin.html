@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | 管理者データ移行</title>
+  <style>
+    :root { color-scheme:light; --ink:#263128; --muted:#69756b; --line:#e0e6dc; --surface:#fff; --canvas:#f4f6ef; --accent:#4f7545; --accent-soft:#eaf1e5; --warning:#fff7df; --warning-line:#f0dfaa; --danger:#a53636; --radius:16px; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.5; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .shell { max-width:1100px; margin:0 auto; padding:0 20px 42px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:22px 0 16px; }
+    header > h1 { flex-shrink:0; white-space:nowrap; }
+    .admin-nav { position:relative; display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px 14px; }
+    .export-menu summary { cursor:pointer; list-style:none; color:var(--accent); font-weight:650; }
+    .export-menu summary::-webkit-details-marker { display:none; }
+    .export-menu summary::after { content:" ▾"; font-size:.8em; }
+    .export-links { position:absolute; top:calc(100% + 8px); right:0; z-index:20; display:none; min-width:180px; gap:10px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); box-shadow:0 5px 16px rgb(34 50 32 / 16%); }
+    .export-menu[open] .export-links { display:grid; }
+    header.csv-menu-open { margin-bottom:var(--csv-menu-reservation,0px); }
+    h1 { margin:0; font-size:1.35rem; }
+    h2 { margin:0 0 4px; font-size:1.1rem; }
+    h3 { margin:0; font-size:.98rem; }
+    a { color:var(--accent); font-weight:650; }
+    .notice { padding:11px 14px; margin:0 0 16px; border:1px solid var(--warning-line); border-radius:12px; background:var(--warning); color:#564719; font-size:.88rem; }
+    .filters,.panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 2px 9px rgb(34 50 32 / 4%); }
+    .diagnostic-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+    .diagnostic-heading p { margin:2px 0 0; }
+    .diagnostic-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:12px 0 0; }
+    .diagnostic-grid > div { min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#fbfcfa; }
+    .diagnostic-grid dt { color:var(--muted); font-size:.8rem; }
+    .diagnostic-grid dd { margin:3px 0 0; font-weight:700; overflow-wrap:anywhere; }
+    .migration-controls { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:10px; align-items:end; margin-top:14px; }
+    .migration-files { width:100%; }
+    .migration-table { width:100%; min-width:520px; border-collapse:collapse; text-align:left; }
+    .migration-table th,.migration-table td { padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+    .migration-table th { color:var(--muted); font-size:.82rem; }
+    .migration-issues { max-height:260px; overflow:auto; }
+    .migration-issues td { overflow-wrap:anywhere; }
+    .filters { display:grid; grid-template-columns:minmax(180px,1fr) minmax(160px,.8fr) auto; align-items:end; gap:12px; padding:15px; }
+    .layout { display:grid; grid-template-columns:minmax(280px,.75fr) minmax(0,1.5fr); gap:16px; margin-top:16px; align-items:start; }
+    .panel { padding:19px; }
+    label { display:grid; gap:6px; color:var(--muted); font-size:.82rem; font-weight:650; }
+    input,select { width:100%; min-width:0; padding:10px 11px; color:var(--ink); background:#fff; border:1px solid #cfd8cb; border-radius:9px; }
+    input:focus,select:focus,button:focus-visible { outline:3px solid #a8c696; outline-offset:2px; }
+    .field-stack { display:grid; gap:12px; margin-top:14px; }
+    .field-stack .migration-consent { display:flex; align-items:flex-start; gap:8px; color:var(--ink); }
+    .field-stack .migration-consent input[type=checkbox] { width:16px; min-width:16px; flex:0 0 auto; padding:0; margin:3px 0 0; }
+    .times { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .button { border:0; border-radius:9px; padding:10px 15px; background:var(--accent); color:white; font-weight:700; }
+    .button:disabled { cursor:wait; opacity:.55; }
+    .button.secondary { border:1px solid var(--line); background:white; color:var(--ink); }
+    .button.danger { padding:7px 10px; border:1px solid #f0c8c8; background:white; color:var(--danger); }
+    .filter-button { min-width:120px; }
+    .form-actions { display:flex; gap:8px; margin-top:15px; }
+    .status { min-height:1.5em; margin:12px 0 0; color:var(--muted); font-size:.88rem; }
+    .status.error { color:var(--danger); }
+    .shift-list { display:grid; gap:8px; margin:14px 0 0; padding:0; list-style:none; }
+    .shift-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; padding:12px; border:1px solid var(--line); border-radius:11px; }
+    .shift-item strong { display:block; }
+    .shift-item small { color:var(--muted); }
+    .item-actions { display:flex; gap:7px; }
+    .empty { padding:28px 16px; text-align:center; color:var(--muted); border:1px dashed #cfd8cb; border-radius:12px; }
+    .panel-caption { margin:0; color:var(--muted); font-size:.86rem; }
+    .table-scroll { overflow-x:auto; margin-top:12px; }
+    .submission-table { width:100%; min-width:420px; border-collapse:collapse; text-align:left; }
+    .submission-table th,.submission-table td { padding:10px 12px; border-bottom:1px solid var(--line); }
+    .submission-table th { color:var(--muted); font-size:.82rem; }
+    .submission-state { font-weight:700; }
+    .submission-state.complete { color:var(--accent); }
+    .submission-state.pending { color:#8a5a10; }
+    .admin-request-table { width:100%; min-width:720px; border-collapse:collapse; text-align:left; }
+    .admin-request-table th,.admin-request-table td { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+    .admin-request-table th { color:var(--muted); font-size:.82rem; }
+    .admin-request-staff-id { display:block; color:var(--muted); font-size:.78rem; }
+    .admin-request-note { min-width:180px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .summary-table { width:100%; min-width:760px; border-collapse:collapse; text-align:left; }
+    .summary-table th,.summary-table td { padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    .summary-table th { color:var(--muted); font-size:.82rem; }
+    .summary-difference { font-weight:700; }
+    .proxy-request-table { width:100%; min-width:620px; border-collapse:collapse; text-align:left; }
+    .proxy-request-table th,.proxy-request-table td { padding:8px; border-bottom:1px solid var(--line); }
+    .proxy-request-table th { color:var(--muted); font-size:.82rem; }
+    .proxy-request-table input { min-width:120px; }
+    .proxy-summary { cursor:pointer; }
+    .proxy-summary h2 { display:inline-block; }
+    @media(max-width:720px) {
+      .shell { padding:0 12px 30px; }
+      header { align-items:flex-start; flex-direction:column; padding-top:17px; }
+      .migration-controls { grid-template-columns:1fr; }
+      .migration-controls .button { width:100%; }
+      .admin-nav { justify-content:flex-start; gap:8px 12px; }
+      .filters { grid-template-columns:1fr 1fr; padding:12px; }
+      .filter-button { grid-column:1/-1; width:100%; }
+      .layout { grid-template-columns:1fr; gap:12px; }
+      .panel { padding:15px 12px; }
+      .diagnostic-grid { grid-template-columns:1fr; }
+      .submission-table { min-width:0; table-layout:fixed; font-size:.82rem; }
+      .submission-table th,.submission-table td { padding:8px 5px; overflow-wrap:anywhere; }
+    }
+    @media(max-width:380px) { .filters { grid-template-columns:1fr; } .filter-button { grid-column:auto; } }
+  </style>
+  <link rel="stylesheet" href="/admin-shell.css">
+</head>
+<body class="migration-only">
+  <div class="shell app-shell admin-shell">
+    <header class="app-header">
+      <h1>PalLog 管理者 <span class="page-name">GASデータ移行</span></h1>
+      <nav class="user-badge" aria-label="管理者メニュー">
+        <a href="/">スタッフ画面を見る</a>
+        <a href="/admin/help">ヘルプ・運用手順</a>
+        <details class="admin-tools-menu">
+          <summary>管理ツール</summary>
+          <div class="admin-tools-list">
+            <a href="/admin/migration">データ移行</a>
+            <a href="/admin/settings">全社設定</a>
+            <a href="/admin/settings/staff">スタッフ設定</a>
+            <a href="/admin/audit">操作履歴</a>
+            <details class="export-menu">
+              <summary>CSV出力</summary>
+              <div class="export-links">
+                <a href="/api/admin/exports/staff.csv">スタッフCSV</a>
+                <a href="/api/admin/exports/stores.csv">店舗CSV</a>
+                <a id="export-shift-requests-csv" aria-disabled="true">希望シフトCSV</a>
+                <a id="export-confirmed-shifts-csv" aria-disabled="true">確定シフトCSV</a>
+                <a id="export-attendance-csv" aria-disabled="true">勤怠CSV</a>
+              </div>
+            </details>
+          </div>
+        </details>
+        <button class="button secondary" type="button" data-admin-logout>ログアウト</button>
+      </nav>
+    </header>
+    <nav class="tab-bar top-bar admin-tabs" aria-label="管理者の主な画面">
+      <a href="/admin/shifts" class="confirmed-shift-link" data-admin-tab="confirmed-shifts"><span class="tab-icon" aria-hidden="true">👁️</span>確定シフト</a>
+      <a href="/admin" data-admin-tab="shift"><span class="tab-icon" aria-hidden="true">✏️</span>シフト作成</a>
+      <a href="/admin/attendance" data-admin-tab="attendance"><span class="tab-icon" aria-hidden="true">⏱️</span>勤怠</a>
+      <a href="/admin/settings/staff" data-admin-tab="staff"><span class="tab-icon" aria-hidden="true">👥</span>スタッフ</a>
+      <a href="/admin/payroll" data-admin-tab="payroll"><span class="tab-icon" aria-hidden="true">💴</span>給与</a>
+    </nav>
+    <p class="notice" hidden>開発中の画面です。業務機能の移植と確認が終わるまでは、実運用へ公開しないでください。</p>
+
+    <details id="sqlite-diagnostic" class="panel" aria-labelledby="sqlite-diagnostic-heading" style="margin-bottom:16px">
+      <summary id="sqlite-diagnostic-heading" class="diagnostic-summary">SQLite診断（必要な場合のみ）</summary>
+      <div class="diagnostic-content">
+      <div class="diagnostic-heading">
+        <div>
+          <p class="panel-caption">必要なときにデータ整合性・外部キー・migration適用状況を確認します。</p>
+        </div>
+        <button id="run-sqlite-diagnostic" class="button secondary" type="button">診断を実行</button>
+      </div>
+      <p id="sqlite-diagnostic-status" class="status" role="status" aria-live="polite">未実施です。必要なときに診断を実行してください。</p>
+      <dl id="sqlite-diagnostic-results" class="diagnostic-grid" hidden>
+        <div><dt>SQLite整合性</dt><dd id="sqlite-integrity-result">未確認</dd></div>
+        <div><dt>外部キー</dt><dd id="sqlite-foreign-key-result">未確認</dd></div>
+        <div><dt>migration</dt><dd id="sqlite-migration-result">未確認</dd></div>
+      </dl>
+      </div>
+    </details>
+
+    <section id="gas-migration" class="panel" aria-labelledby="gas-migration-heading" style="margin-bottom:16px">
+      <div class="diagnostic-heading">
+        <div>
+          <h2 id="gas-migration-heading">GASデータ移行</h2>
+          <p class="panel-caption">CSV一式またはGoogle Sheetsのリンクをdry-runで検査してから一度に取り込みます。失敗時は全件戻ります。</p>
+        </div>
+      </div>
+      <div class="field-stack" style="margin:12px 0 16px">
+        <h3 style="margin:0">Google Sheetsから読み込む</h3>
+          <p class="panel-caption">Google認証は最初の確認で1回だけ行います。読み取り専用トークンは同じ管理者セッションのサーバーメモリ内に最長10分だけ保持し、dry-runと取込に再利用します。行データは画面へ返しません。<a href="/help/google-sheets" target="_blank" rel="noopener">スマホ向け手順・画像</a></p>
+        <label for="migration-google-link">Google Sheetsリンク
+          <input id="migration-google-link" type="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…/edit">
+        </label>
+        <label for="migration-google-store-id">移行先の店舗ID
+          <input id="migration-google-store-id" type="text" maxlength="64" autocomplete="off">
+        </label>
+        <label class="migration-consent"><input id="migration-google-one-store" type="checkbox"> 現在は一店舗で、移行元の全スタッフをこの店舗へ所属させます</label>
+        <div class="form-actions">
+          <button id="migration-google-inspect" class="button secondary" type="button">リンクとタブを確認</button>
+          <button id="migration-google-cancel" class="button secondary" type="button">Google移行状態を破棄</button>
+        </div>
+        <div id="migration-google-acknowledgements" hidden>
+          <p id="migration-google-unsupported" class="panel-caption"></p>
+          <label class="migration-consent"><input id="migration-google-unsupported-ack" type="checkbox"> 表示された未対応設定は取り込まず、CLOCK_QR_SEEDの値は取得しないことを確認しました</label>
+          <p class="panel-caption">元シートに存在しないautoBreakEnabledはfalseとして移行します。勤怠日時などは既存の厳密な形式に合わない場合、dry-runで停止します。</p>
+          <label for="migration-google-store-name">店舗名（元設定が空または不正な場合の入力）
+            <input id="migration-google-store-name" type="text" maxlength="256" autocomplete="off">
+          </label>
+          <label for="migration-google-timezone">タイムゾーン（元設定が空または不正な場合の入力）
+            <input id="migration-google-timezone" type="text" maxlength="64" autocomplete="off" placeholder="例: Asia/Tokyo">
+          </label>
+          <div class="form-actions">
+            <button id="migration-google-dry-run" class="button secondary" type="button" disabled>dry-runで検査</button>
+            <button id="migration-google-apply" class="button" type="button" disabled>検査結果を確認して一括取込</button>
+          </div>
+        </div>
+        <p id="migration-google-status" class="status" role="status" aria-live="polite">Google Sheetsリンクを入力してください。</p>
+      </div>
+      <p class="panel-caption" style="margin-top:8px">ファイル名: staff.csv, wage_history.csv, stores.csv, memberships.csv, store_settings.csv, global_settings.csv, shift_requests.csv, confirmed_shifts.csv, attendance.csv, payroll_summary.csv, store_expenses.csv, audit_log.csv</p>
+      <div class="migration-controls">
+        <label for="migration-files">CSV一式を選択
+          <input id="migration-files" class="migration-files" type="file" accept=".csv,text/csv" multiple>
+        </label>
+        <button id="migration-dry-run" class="button secondary" type="button" disabled>内容を検査</button>
+        <button id="migration-apply" class="button" type="button" disabled>全件を取り込む</button>
+      </div>
+      <p id="migration-status" class="status" role="status" aria-live="polite">CSV一式を選択してください。dry-runではデータベースを変更しません。</p>
+      <div class="table-scroll">
+        <table class="migration-table" aria-label="GASデータ移行検査結果">
+          <thead><tr><th scope="col">データ</th><th scope="col">合計</th><th scope="col">有効</th><th scope="col">重複</th><th scope="col">不正</th></tr></thead>
+          <tbody id="migration-results"></tbody>
+        </table>
+      </div>
+      <div class="table-scroll migration-issues">
+        <table class="migration-table" aria-label="GASデータ移行の不正行">
+          <thead><tr><th scope="col">データ</th><th scope="col">行</th><th scope="col">理由</th></tr></thead>
+          <tbody id="migration-issues"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="legacy-shift-filters" class="filters" aria-label="表示条件">
+      <label for="store-select">店舗
+        <select id="store-select"><option value="">店舗を読み込み中…</option></select>
+      </label>
+      <label for="target-month">対象月
+        <input id="target-month" type="month">
+      </label>
+      <button id="refresh" class="button filter-button" type="button">シフトを表示</button>
+    </section>
+
+    <main id="legacy-shift-layout" class="layout">
+      <section class="panel" aria-labelledby="editor-title">
+        <h2 id="editor-title">シフトを追加</h2>
+        <p class="panel-caption">店舗とスタッフを確認して登録します。</p>
+        <form id="shift-form" class="field-stack">
+          <label for="staff-select">スタッフ
+            <select id="staff-select" required><option value="">先に店舗を選択</option></select>
+          </label>
+          <label for="shift-date">日付
+            <input id="shift-date" type="date" required>
+          </label>
+          <div class="times">
+            <label for="start-time">開始
+              <input id="start-time" type="time" required>
+            </label>
+            <label for="end-time">終了
+              <input id="end-time" type="time" required>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button id="save-shift" class="button" type="submit">シフトを追加</button>
+            <button id="reset-form" class="button secondary" type="button" hidden>取り消す</button>
+          </div>
+        </form>
+        <p id="form-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="list-title">
+        <h2 id="list-title">月間の確定シフト</h2>
+        <p id="list-caption" class="panel-caption">店舗を選択してください。</p>
+        <ul id="shift-list" class="shift-list"></ul>
+        <p id="list-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <section class="panel" aria-labelledby="shift-summary-title" style="margin-top:16px">
+      <h2 id="shift-summary-title">希望と確定の差分</h2>
+      <p class="panel-caption">選択店舗の所属スタッフを対象に、希望日数・時間と確定日数・時間を比べます。希望は店舗共通のため、複数店舗に所属するスタッフの希望は各店舗の集計に表示されます。確定シフトを保存すると再集計します。</p>
+      <p id="shift-summary-status" class="status" role="status" aria-live="polite">店舗と月を選択してください。</p>
+      <div class="table-scroll">
+        <table class="summary-table">
+          <thead><tr><th scope="col">スタッフ</th><th scope="col">希望日数</th><th scope="col">希望時間</th><th scope="col">確定日数</th><th scope="col">確定時間</th><th scope="col">日数差</th><th scope="col">時間差</th></tr></thead>
+          <tbody id="shift-summary-list"><tr><td colspan="7">店舗を選択してください。</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="submission-title" style="margin-top:16px">
+      <h2 id="submission-title">希望の提出状況</h2>
+      <p id="shift-request-deadline" class="status" role="status" aria-live="polite">締切を読み込み中…</p>
+      <p id="submission-status" class="status" role="status" aria-live="polite">読み込み中…</p>
+      <div class="table-scroll">
+        <table class="submission-table">
+          <thead><tr><th scope="col">スタッフ</th><th scope="col">スタッフID</th><th scope="col">状態</th></tr></thead>
+          <tbody id="submission-list"><tr><td colspan="3">読み込み中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="admin-request-title" style="margin-top:16px">
+      <h2 id="admin-request-title">全員の希望</h2>
+      <p class="panel-caption">シフト希望は全店舗共通で、店舗選択に関係なく表示します。未提出のスタッフは上の提出状況で確認できます。</p>
+      <p id="admin-request-status" class="status" role="status" aria-live="polite">読み込み中…</p>
+      <div class="table-scroll">
+        <table class="admin-request-table">
+          <thead><tr><th scope="col">日付</th><th scope="col">スタッフ</th><th scope="col">希望時間</th><th scope="col">公開範囲</th><th scope="col">メモ</th></tr></thead>
+          <tbody id="admin-request-list"><tr><td colspan="5">読み込み中…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="panel" style="margin-top:16px">
+      <summary class="proxy-summary"><h2 id="proxy-request-title">希望を代理で入力</h2></summary>
+      <p class="panel-caption">口頭などで聞いた希望を入力します。保存すると、選択スタッフの対象月に登録済みの希望をまとめて置き換えます。他のスタッフには影響しません。代理入力者と変更前後は監査に記録します。</p>
+      <label for="proxy-request-staff" style="margin-top:12px">対象スタッフ
+        <select id="proxy-request-staff"><option value="">スタッフを読み込み中…</option></select>
+      </label>
+      <p id="proxy-request-month-label" class="panel-caption" style="margin-top:10px"></p>
+      <p id="proxy-request-status" class="status" role="status" aria-live="polite">対象月の希望を読み込み中…</p>
+      <div class="table-scroll">
+        <table class="proxy-request-table">
+          <thead><tr><th scope="col">日付</th><th scope="col">開始</th><th scope="col">終了</th><th scope="col">メモ</th></tr></thead>
+          <tbody id="proxy-request-body"><tr><td colspan="4">スタッフを選択してください。</td></tr></tbody>
+        </table>
+      </div>
+      <div class="form-actions">
+        <button id="save-proxy-request" class="button" type="button" disabled>希望を保存</button>
+      </div>
+    </details>
+  </div>
+  <script src="/migration-sheets.js"></script>
+  <script>
+    (() => {
+      const $ = (selector) => document.querySelector(selector);
+      const state = { stores: [], staff: [], shifts: [], editingId: null, summaryRequestId: 0, deadlineRequestId: 0, proxyStaff: [], proxyStaffLoaded: false, proxyStaffError: null, adminRequests: null, adminRequestsError: null };
+      const storeSelect = $('#store-select');
+      const monthInput = $('#target-month');
+      const exportMenu = $('.export-menu');
+      const shiftRequestsExportLink = $('#export-shift-requests-csv');
+      const confirmedShiftsExportLink = $('#export-confirmed-shifts-csv');
+      const attendanceExportLink = $('#export-attendance-csv');
+      const sqliteDiagnosticButton = $('#run-sqlite-diagnostic');
+      const sqliteDiagnosticStatus = $('#sqlite-diagnostic-status');
+      const sqliteDiagnosticResults = $('#sqlite-diagnostic-results');
+      const sqliteIntegrityResult = $('#sqlite-integrity-result');
+      const sqliteForeignKeyResult = $('#sqlite-foreign-key-result');
+      const sqliteMigrationResult = $('#sqlite-migration-result');
+      const migrationFilesInput = $('#migration-files');
+      const migrationDryRunButton = $('#migration-dry-run');
+      const migrationApplyButton = $('#migration-apply');
+      const migrationStatus = $('#migration-status');
+      const migrationResults = $('#migration-results');
+      const migrationIssues = $('#migration-issues');
+      const migrationGoogleLink = $('#migration-google-link');
+      const migrationGoogleStoreId = $('#migration-google-store-id');
+      const migrationGoogleOneStore = $('#migration-google-one-store');
+      const migrationGoogleInspectButton = $('#migration-google-inspect');
+      const migrationGoogleDryRunButton = $('#migration-google-dry-run');
+      const migrationGoogleApplyButton = $('#migration-google-apply');
+      const migrationGoogleCancelButton = $('#migration-google-cancel');
+      const migrationGoogleAcks = $('#migration-google-acknowledgements');
+      const migrationGoogleUnsupported = $('#migration-google-unsupported');
+      const migrationGoogleUnsupportedAck = $('#migration-google-unsupported-ack');
+      const migrationGoogleStoreName = $('#migration-google-store-name');
+      const migrationGoogleTimezone = $('#migration-google-timezone');
+      const migrationGoogleStatus = $('#migration-google-status');
+      const migrationFileFields = {
+        'staff.csv': 'staff',
+        'wage_history.csv': 'wageHistory',
+        'stores.csv': 'stores',
+        'memberships.csv': 'memberships',
+        'store_settings.csv': 'storeSettings',
+        'global_settings.csv': 'globalSettings',
+        'shift_requests.csv': 'shiftRequests',
+        'confirmed_shifts.csv': 'confirmedShifts',
+        'attendance.csv': 'attendance',
+        'payroll_summary.csv': 'payrollSummary',
+        'store_expenses.csv': 'storeExpenses',
+        'audit_log.csv': 'auditLog'
+      };
+      let migrationBundle = null;
+      let migrationReport = null;
+      let migrationGoogleSourceId = null;
+      let migrationGooglePhase = 'idle';
+      let migrationGoogleAuthorizationReady = false;
+      let migrationGoogleCancelPromise = Promise.resolve();
+      const staffSelect = $('#staff-select');
+      const form = $('#shift-form');
+
+      function monthKey(date = new Date()) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      }
+      function updateShiftRequestsExportLink() {
+        const month = monthInput.value;
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+          shiftRequestsExportLink.href = `/api/admin/exports/shift-requests.csv?month=${encodeURIComponent(month)}`;
+          shiftRequestsExportLink.removeAttribute('aria-disabled');
+        } else {
+          shiftRequestsExportLink.removeAttribute('href');
+          shiftRequestsExportLink.setAttribute('aria-disabled', 'true');
+        }
+      }
+      function updateConfirmedShiftsExportLink() {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        if (storeId && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+          confirmedShiftsExportLink.href = `/api/admin/stores/${encodeURIComponent(storeId)}/exports/confirmed-shifts.csv?month=${encodeURIComponent(month)}`;
+          confirmedShiftsExportLink.removeAttribute('aria-disabled');
+        } else {
+          confirmedShiftsExportLink.removeAttribute('href');
+          confirmedShiftsExportLink.setAttribute('aria-disabled', 'true');
+        }
+      }
+      function updateAttendanceExportLink() {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        if (storeId && /^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+          attendanceExportLink.href = `/api/admin/stores/${encodeURIComponent(storeId)}/exports/attendance.csv?month=${encodeURIComponent(month)}`;
+          attendanceExportLink.removeAttribute('aria-disabled');
+        } else {
+          attendanceExportLink.removeAttribute('href');
+          attendanceExportLink.setAttribute('aria-disabled', 'true');
+        }
+      }
+      function updateExportMenuSpacing() {
+        const header = $('header');
+        if (!exportMenu.open) {
+          header.classList.remove('csv-menu-open');
+          header.style.removeProperty('--csv-menu-reservation');
+          return;
+        }
+        const menu = exportMenu.querySelector('.export-links');
+        const overlap = Math.ceil(menu.getBoundingClientRect().bottom - header.getBoundingClientRect().bottom + 16);
+        header.style.setProperty('--csv-menu-reservation', `${Math.max(0, overlap)}px`);
+        header.classList.add('csv-menu-open');
+      }
+      function setStatus(element, message, error = false) {
+        element.textContent = message;
+        element.classList.toggle('error', error);
+      }
+      function diagnosticCount(value) {
+        return Number.isSafeInteger(value) && value >= 0;
+      }
+      async function runSqliteDiagnostic() {
+        sqliteDiagnosticButton.disabled = true;
+        setStatus(sqliteDiagnosticStatus, 'SQLite診断を実行しています…');
+        sqliteDiagnosticResults.hidden = true;
+        try {
+          const diagnostic = await api('/api/admin/diagnostics/sqlite');
+          if (!diagnostic || !['healthy', 'failed'].includes(diagnostic.status) ||
+              !['ok', 'failed'].includes(diagnostic.integrityCheck) || !diagnosticCount(diagnostic.integrityIssueCount) ||
+              !['ok', 'failed'].includes(diagnostic.foreignKeyCheck) || !diagnosticCount(diagnostic.foreignKeyViolationCount) ||
+              !diagnostic.migrations || !['current', 'drift'].includes(diagnostic.migrations.status) ||
+              !diagnosticCount(diagnostic.migrations.appliedCount) || !diagnosticCount(diagnostic.migrations.expectedCount)) {
+            throw new Error('invalid SQLite diagnostic response');
+          }
+          const integrityOk = diagnostic.integrityCheck === 'ok' && diagnostic.integrityIssueCount === 0;
+          const foreignKeysOk = diagnostic.foreignKeyCheck === 'ok' && diagnostic.foreignKeyViolationCount === 0;
+          const migrationsOk = diagnostic.migrations.status === 'current' && diagnostic.migrations.appliedCount === diagnostic.migrations.expectedCount;
+          const healthy = diagnostic.status === 'healthy' && integrityOk && foreignKeysOk && migrationsOk;
+          sqliteIntegrityResult.textContent = integrityOk ? '正常' : `要確認（${diagnostic.integrityIssueCount}件）`;
+          sqliteForeignKeyResult.textContent = foreignKeysOk ? '正常' : `要確認（${diagnostic.foreignKeyViolationCount}件）`;
+          sqliteMigrationResult.textContent = migrationsOk
+            ? `適用済み ${diagnostic.migrations.appliedCount} / ${diagnostic.migrations.expectedCount}`
+            : `要確認（${diagnostic.migrations.appliedCount} / ${diagnostic.migrations.expectedCount}）`;
+          setStatus(sqliteDiagnosticStatus, healthy ? '診断結果: 正常です。' : '診断結果: 要確認です。運用担当者へ連絡してください。', !healthy);
+          sqliteDiagnosticResults.hidden = false;
+        } catch (_) {
+          setStatus(sqliteDiagnosticStatus, '診断に失敗しました。正常とは判定できません。運用担当者へ連絡してください。', true);
+          sqliteIntegrityResult.textContent = '確認できません';
+          sqliteForeignKeyResult.textContent = '確認できません';
+          sqliteMigrationResult.textContent = '確認できません';
+          sqliteDiagnosticResults.hidden = false;
+        } finally {
+          sqliteDiagnosticButton.disabled = false;
+        }
+      }
+      function migrationFileSelection() {
+        const selected = new Map();
+        for (const file of migrationFilesInput.files || []) {
+          const name = file.name;
+          if (!migrationFileFields[name] || selected.has(name)) return null;
+          selected.set(name, file);
+        }
+        if (selected.size !== Object.keys(migrationFileFields).length) return null;
+        return selected;
+      }
+      async function readMigrationBundle(files) {
+        const bundle = {};
+        await Promise.all(Object.entries(migrationFileFields).map(async ([name, field]) => {
+          bundle[field] = await files.get(name).text();
+        }));
+        return bundle;
+      }
+      function renderMigrationReport(report) {
+        migrationResults.replaceChildren();
+        migrationIssues.replaceChildren();
+        let shownIssues = 0;
+        for (const entity of report.entities || []) {
+          const row = document.createElement('tr');
+          for (const value of [entity.entity, entity.totalRows, entity.validCount, entity.duplicateCount, entity.invalidCount]) {
+            const cell = document.createElement('td');
+            cell.textContent = String(value ?? '');
+            row.append(cell);
+          }
+          migrationResults.append(row);
+          for (const issue of entity.issues || []) {
+            if (shownIssues >= 1000) break;
+            const issueRow = document.createElement('tr');
+            for (const value of [entity.entity, issue.lineNumber, (issue.errors || []).join(', ')]) {
+              const cell = document.createElement('td');
+              cell.textContent = String(value ?? '');
+              issueRow.append(cell);
+            }
+            migrationIssues.append(issueRow);
+            shownIssues += 1;
+          }
+        }
+        const totalIssues = (report.entities || []).reduce((sum, entity) => sum + (entity.invalidCount || 0) + (entity.duplicateCount || 0), 0);
+        const issueContainer = migrationIssues.closest('.migration-issues');
+        if (issueContainer) issueContainer.hidden = totalIssues === 0;
+        if (totalIssues > shownIssues) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 3;
+          cell.textContent = `不正行は${totalIssues}件です。先頭${shownIssues}件を表示しています。`;
+          row.append(cell);
+          migrationIssues.append(row);
+        }
+      }
+      async function runMigrationDryRun() {
+        const files = migrationFileSelection();
+        if (!files) {
+          setStatus(migrationStatus, '指定された12個のCSVを、表記どおりのファイル名で選択してください。', true);
+          return;
+        }
+        migrationDryRunButton.disabled = true;
+        migrationApplyButton.disabled = true;
+        migrationFilesInput.disabled = true;
+        setStatus(migrationStatus, 'CSVを読み取り、取込前検査を実行しています…');
+        try {
+          migrationBundle = await readMigrationBundle(files);
+          migrationReport = await api('/api/admin/migration/dry-run', {
+            method: 'POST', body: JSON.stringify(migrationBundle)
+          });
+          if (!migrationReport || !Array.isArray(migrationReport.entities) ||
+              !['ready', 'invalid', 'already_imported'].includes(migrationReport.status)) {
+            throw new Error('検査結果の形式が不正です。');
+          }
+          renderMigrationReport(migrationReport);
+          if (migrationReport.status === 'ready') {
+            setStatus(migrationStatus, `検査完了: ${migrationReport.validCount}行を一括取込できます。`);
+            migrationApplyButton.disabled = false;
+          } else if (migrationReport.status === 'already_imported') {
+            setStatus(migrationStatus, 'このCSV一式はすでに取り込まれています。再実行しても行は増えません。');
+          } else {
+            setStatus(migrationStatus, `検査で${migrationReport.invalidCount + migrationReport.duplicateCount}件の問題が見つかりました。行番号と理由を確認してください。`, true);
+          }
+        } catch (error) {
+          migrationBundle = null;
+          migrationReport = null;
+          renderMigrationReport({ entities: [] });
+          setStatus(migrationStatus, error.message || 'CSVの検査に失敗しました。', true);
+        } finally {
+          migrationFilesInput.disabled = false;
+          migrationDryRunButton.disabled = !migrationFileSelection();
+        }
+      }
+      async function applyMigration() {
+        if (!migrationBundle || !migrationReport || migrationReport.status !== 'ready') return;
+        if (!window.confirm('CSV一式を初期データベースへ一括で取り込みます。すでに業務データがある場合は実行できません。続けますか？')) return;
+        migrationApplyButton.disabled = true;
+        migrationDryRunButton.disabled = true;
+        migrationFilesInput.disabled = true;
+        setStatus(migrationStatus, 'SQLite transactionで全データを取り込んでいます…');
+        try {
+          const result = await api('/api/admin/migration/apply', {
+            method: 'POST', body: JSON.stringify(migrationBundle)
+          });
+          if (!result || !['imported', 'already_imported', 'rejected'].includes(result.outcome)) {
+            throw new Error('取込結果の形式が不正です。');
+          }
+          if (result.outcome === 'imported') {
+            setStatus(migrationStatus, `取込完了: ${result.importedRows}行を保存しました。source hash ${result.sourceSha256}`);
+          } else if (result.outcome === 'already_imported') {
+            setStatus(migrationStatus, 'このCSV一式はすでに取り込まれています。行は追加していません。');
+          } else {
+            setStatus(migrationStatus, '取込を拒否しました。業務データは保存されていません。CSVを再検査してください。', true);
+            migrationApplyButton.disabled = false;
+          }
+        } catch (error) {
+          setStatus(migrationStatus, error.message || '取込に失敗しました。データベースへ部分保存されていません。', true);
+          migrationApplyButton.disabled = false;
+        } finally {
+          migrationFilesInput.disabled = false;
+          migrationDryRunButton.disabled = !migrationFileSelection();
+        }
+      }
+      function googleErrorText(error) {
+        const code = String(error?.message || '');
+        if (code.includes('google_sheets_unavailable')) return 'Google Sheets連携が未設定か、Google側の読み取りに失敗しました。設定とアクセス権を確認してください。';
+        if (code.includes('google_sheets_invalid_source')) return 'リンク、タブ、ヘッダーまたは設定形式を確認してください。';
+        if (code.includes('google_sheets_source_changed')) return 'dry-run後にシートが変更されたため取込を止めました。もう一度dry-runしてください。';
+        if (code.includes('google_sheets_session_expired')) return '確認状態が期限切れです。リンクからやり直してください。';
+        if (code.includes('google_sheets_migration_invalid')) return '移行データに問題があります。行番号と理由をdry-run結果で確認してください。';
+        return 'Google Sheets移行を完了できませんでした。CSV経路を利用するか、リンク・権限を確認してください。';
+      }
+      function resetGoogleMigration(message = 'Google Sheets移行状態を破棄しました。') {
+        const hadState = migrationGoogleSourceId !== null || migrationGooglePhase !== 'idle';
+        migrationGoogleSourceId = null;
+        migrationGooglePhase = 'idle';
+        migrationGoogleAuthorizationReady = false;
+        migrationGoogleAcks.hidden = true;
+        migrationGoogleUnsupported.textContent = '';
+        migrationGoogleUnsupportedAck.checked = false;
+        migrationGoogleDryRunButton.disabled = true;
+        migrationGoogleApplyButton.disabled = true;
+        migrationBundle = null;
+        migrationReport = null;
+        migrationApplyButton.disabled = true;
+        migrationDryRunButton.disabled = !migrationFileSelection();
+        renderMigrationReport({ entities: [] });
+        if (hadState) migrationGoogleCancelPromise = api('/api/admin/migration/google/cancel', { method: 'POST' }).catch(() => {});
+        setStatus(migrationGoogleStatus, message, false);
+        return migrationGoogleCancelPromise;
+      }
+      async function beginGoogleOAuth(payload, statusMessage) {
+        migrationGoogleInspectButton.disabled = true;
+        migrationGoogleDryRunButton.disabled = true;
+        migrationGoogleApplyButton.disabled = true;
+        setStatus(migrationGoogleStatus, statusMessage);
+        try {
+          const start = await api('/api/admin/migration/google/start', {
+            method: 'POST', body: JSON.stringify(payload)
+          });
+          const authorizationUrl = new URL(start.authorizationUrl);
+          if (authorizationUrl.protocol !== 'https:' || authorizationUrl.hostname !== 'accounts.google.com' ||
+              authorizationUrl.pathname !== '/o/oauth2/v2/auth' ||
+              authorizationUrl.searchParams.get('scope') !== MigrationSheets.scope ||
+              authorizationUrl.searchParams.get('response_type') !== 'code' ||
+              authorizationUrl.searchParams.get('code_challenge_method') !== 'S256') {
+            throw new Error('invalid_authorization_url');
+          }
+          window.location.assign(authorizationUrl.toString());
+        } catch (error) {
+          setStatus(migrationGoogleStatus, googleErrorText(error), true);
+          migrationGoogleInspectButton.disabled = false;
+          migrationGoogleDryRunButton.disabled = migrationGooglePhase !== 'inspected' || !migrationGoogleAuthorizationReady || !migrationGoogleUnsupportedAck.checked;
+          migrationGoogleApplyButton.disabled = migrationGooglePhase !== 'dry_run' || !migrationGoogleAuthorizationReady || migrationReport?.status !== 'ready';
+        }
+      }
+      async function loadGoogleMigrationState() {
+        try {
+          const state = await api('/api/admin/migration/google/state');
+          migrationGooglePhase = state.phase || 'idle';
+          migrationGoogleSourceId = state.sourceId || null;
+          migrationGoogleAuthorizationReady = state.authorizationReady === true;
+          if (state.storeId) migrationGoogleStoreId.value = state.storeId;
+          if (state.spreadsheetId) migrationGoogleLink.value = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(state.spreadsheetId)}/edit`;
+          if (migrationGooglePhase !== 'idle') migrationGoogleOneStore.checked = true;
+          migrationGoogleAcks.hidden = migrationGooglePhase !== 'inspected' && migrationGooglePhase !== 'dry_run';
+          if (migrationGooglePhase === 'inspected') {
+            const keys = [...(state.unsupportedKeys || []), ...(state.ignoredSecretKeys || [])];
+            migrationGoogleUnsupported.textContent = keys.length
+              ? `値は取得せず移行対象外にする設定キー: ${keys.join(', ')}`
+              : '移行対象外の設定キーはありません。';
+            migrationGoogleDryRunButton.disabled = !migrationGoogleAuthorizationReady || !migrationGoogleUnsupportedAck.checked;
+            migrationGoogleApplyButton.disabled = true;
+            const marker = new URLSearchParams(window.location.search).get('googleMigration');
+            setStatus(migrationGoogleStatus, marker === 'failed'
+              ? 'Google側の確認に失敗しました。リンクとアクセス権を確認して再試行してください。'
+              : migrationGoogleAuthorizationReady
+                ? '構造を確認しました。未対応設定を確認してください。'
+                : 'Google認証の期限が切れました。リンクとタブを再確認してください。', marker === 'failed');
+          } else if (migrationGooglePhase === 'dry_run') {
+            migrationReport = state.report;
+            renderMigrationReport(migrationReport || { entities: [] });
+            const ready = migrationReport?.status === 'ready';
+            migrationGoogleApplyButton.disabled = !ready || !migrationGoogleAuthorizationReady;
+            migrationGoogleDryRunButton.disabled = true;
+            setStatus(migrationGoogleStatus, !migrationGoogleAuthorizationReady
+              ? 'Google認証の期限が切れました。リンクとタブを再確認してください。'
+              : ready
+                ? 'Google Sheetsのdry-runが完了しました。同じ内容を再確認して一括取込できます。'
+                : 'dry-runで問題が見つかりました。行番号と理由を確認し、シートを修正して再検査してください。', !ready);
+          } else {
+            migrationGoogleAcks.hidden = true;
+            migrationGoogleApplyButton.disabled = true;
+            migrationGoogleDryRunButton.disabled = true;
+            const marker = new URLSearchParams(window.location.search).get('googleMigration');
+            if (marker === 'applied') setStatus(migrationGoogleStatus, 'Google Sheets移行が完了しました。');
+            else if (marker === 'cancelled') setStatus(migrationGoogleStatus, 'Google認証をキャンセルしました。必要なら再度リンクを確認してください。');
+            else if (marker === 'source-changed') setStatus(migrationGoogleStatus, 'dry-run後にシートが変更されたため取込を止めました。リンクから再検査してください。', true);
+            else if (marker === 'failed') setStatus(migrationGoogleStatus, 'Google Sheets移行を完了できませんでした。リンク、認証、権限を確認してください。', true);
+            else setStatus(migrationGoogleStatus, state.message || 'Google Sheetsリンクを入力してください。');
+          }
+          if (window.location.search.includes('googleMigration=')) window.history.replaceState(null, '', window.location.pathname);
+        } catch (error) {
+          setStatus(migrationGoogleStatus, googleErrorText(error), true);
+        }
+      }
+      async function inspectGoogleMigration() {
+        const sourceUrl = migrationGoogleLink.value.trim();
+        if (!MigrationSheets.parseSpreadsheetId(sourceUrl)) {
+          setStatus(migrationGoogleStatus, 'HTTPSのdocs.google.com/spreadsheets/d/{id}形式のリンクを入力してください。', true);
+          return;
+        }
+        if (!migrationGoogleStoreId.value || !migrationGoogleOneStore.checked) {
+          setStatus(migrationGoogleStatus, '店舗IDを入力し、移行元の全スタッフを一店舗へ所属させることを確認してください。', true);
+          return;
+        }
+        await resetGoogleMigration('新しいGoogle Sheetsリンクを確認しています…');
+        migrationGoogleSourceId = null;
+        migrationGooglePhase = 'idle';
+        migrationBundle = null;
+        migrationReport = null;
+        migrationApplyButton.disabled = true;
+        await beginGoogleOAuth({
+          action: 'inspect', sourceUrl, storeId: migrationGoogleStoreId.value,
+          allStaffOneStore: migrationGoogleOneStore.checked
+        }, 'Google認証後にタブと設定キー名だけを確認します…');
+      }
+      async function dryRunGoogleMigration() {
+        if (migrationGooglePhase !== 'inspected' || !migrationGoogleSourceId || !migrationGoogleUnsupportedAck.checked) return;
+        migrationGoogleDryRunButton.disabled = true;
+        migrationGoogleApplyButton.disabled = true;
+        setStatus(migrationGoogleStatus, 'シートを読み、サーバー内でdry-runしています…');
+        try {
+          await api('/api/admin/migration/google/dry-run', {
+            method: 'POST',
+            body: JSON.stringify({
+              sourceId: migrationGoogleSourceId,
+              unsupportedAcknowledged: true,
+              storeName: migrationGoogleStoreName.value,
+              timezone: migrationGoogleTimezone.value
+            })
+          });
+          await loadGoogleMigrationState();
+        } catch (error) {
+          setStatus(migrationGoogleStatus, googleErrorText(error), true);
+          migrationGoogleDryRunButton.disabled = !migrationGoogleAuthorizationReady || !migrationGoogleUnsupportedAck.checked;
+        }
+      }
+      async function applyGoogleMigration() {
+        if (migrationGooglePhase !== 'dry_run' || !migrationGoogleSourceId || !migrationGoogleAuthorizationReady || migrationReport?.status !== 'ready') return;
+        if (!window.confirm('Google Sheetsの内容をもう一度読み、dry-runと同じことを確認してから初期データベースへ一括取込します。処理を続けますか？')) return;
+        migrationGoogleApplyButton.disabled = true;
+        migrationGoogleDryRunButton.disabled = true;
+        setStatus(migrationGoogleStatus, 'シートの内容を再確認し、一括取込しています…');
+        try {
+          const result = await api('/api/admin/migration/google/apply', {
+            method: 'POST', body: JSON.stringify({ sourceId: migrationGoogleSourceId })
+          });
+          migrationGoogleSourceId = null;
+          migrationGooglePhase = 'idle';
+          migrationGoogleAuthorizationReady = false;
+          migrationReport = null;
+          migrationGoogleApplyButton.disabled = true;
+          migrationGoogleDryRunButton.disabled = true;
+          renderMigrationReport({ entities: [] });
+          setStatus(migrationGoogleStatus, result.outcome === 'already_imported'
+            ? 'このGoogle Sheetsはすでに取り込まれています。重複登録はありません。'
+            : 'Google Sheets移行が完了しました。');
+        } catch (error) {
+          setStatus(migrationGoogleStatus, googleErrorText(error), true);
+          migrationGoogleApplyButton.disabled = migrationReport?.status !== 'ready' || !migrationGoogleAuthorizationReady;
+          migrationGoogleDryRunButton.disabled = !migrationGoogleAuthorizationReady || !migrationGoogleUnsupportedAck.checked;
+        }
+      }
+      async function api(url, options = {}) {
+        const method = (options.method || 'GET').toUpperCase();
+        const headers = { ...(options.body ? { 'content-type': 'application/json' } : {}), ...options.headers };
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (csrf) headers['x-csrf-token'] = decodeURIComponent(csrf);
+        }
+        const response = await fetch(url, { ...options, credentials: 'same-origin', headers });
+        if (response.status === 401) { window.location.assign('/login'); throw new Error('ログインしてください。'); }
+        if (!response.ok) throw new Error((await response.text()).trim() || `通信エラー (${response.status})`);
+        if (response.status === 204) return null;
+        return response.json();
+      }
+      function selectedStore() { return storeSelect.value; }
+
+      async function loadStaff() {
+        const storeId = selectedStore();
+        staffSelect.replaceChildren(new Option(storeId ? '読み込み中…' : '先に店舗を選択', ''));
+        state.staff = storeId ? await api(`/api/stores/${encodeURIComponent(storeId)}/shift-staff`) : [];
+        staffSelect.replaceChildren(new Option(state.staff.length ? 'スタッフを選択' : '対象スタッフがいません', ''));
+        for (const staff of state.staff) staffSelect.append(new Option(staff.name, staff.staffId));
+      }
+
+      function addEmpty(message) {
+        const item = document.createElement('li');
+        item.className = 'empty';
+        item.textContent = message;
+        $('#shift-list').replaceChildren(item);
+      }
+
+      function renderShifts() {
+        const list = $('#shift-list');
+        list.replaceChildren();
+        $('#list-caption').textContent = `${storeSelect.selectedOptions[0]?.textContent || ''} · ${monthInput.value}`;
+        if (!state.shifts.length) return addEmpty('この月の確定シフトはありません。');
+        for (const shift of state.shifts) {
+          const item = document.createElement('li');
+          item.className = 'shift-item';
+          const details = document.createElement('div');
+          const person = document.createElement('strong');
+          person.textContent = shift.staffName;
+          const time = document.createElement('small');
+          time.textContent = `${shift.date} · ${shift.startTime}〜${shift.endTime}`;
+          details.append(person, time);
+          const actions = document.createElement('div');
+          actions.className = 'item-actions';
+          const edit = document.createElement('button');
+          edit.type = 'button'; edit.className = 'button secondary'; edit.textContent = '編集';
+          edit.setAttribute('aria-label', `${shift.staffName} ${shift.date} を編集`);
+          edit.addEventListener('click', () => beginEdit(shift));
+          const cancel = document.createElement('button');
+          cancel.type = 'button'; cancel.className = 'button danger'; cancel.textContent = '取消';
+          cancel.setAttribute('aria-label', `${shift.staffName} ${shift.date} を取り消す`);
+          cancel.addEventListener('click', () => cancelShift(shift));
+          actions.append(edit, cancel);
+          item.append(details, actions);
+          list.append(item);
+        }
+      }
+
+      async function refresh() {
+        const deadlinePromise = loadShiftRequestDeadline();
+        const submissionsPromise = loadShiftRequestSubmissions();
+        const requestsPromise = loadAdminShiftRequests();
+        const shiftSummaryPromise = loadShiftRequestSummary();
+        if (!selectedStore()) {
+          state.shifts = [];
+          addEmpty('店舗を選択してください。');
+          await Promise.all([deadlinePromise, submissionsPromise, requestsPromise, shiftSummaryPromise]);
+          return;
+        }
+        setStatus($('#list-status'), '読み込み中…');
+        try {
+          await Promise.all([loadStaff(), loadShifts(), deadlinePromise, submissionsPromise, requestsPromise, shiftSummaryPromise]);
+          setStatus($('#list-status'), `${state.shifts.length}件`);
+        } catch (error) {
+          setStatus($('#list-status'), error.message, true);
+          addEmpty('シフトを読み込めませんでした。');
+        }
+      }
+
+      function validateShiftRequestSummary(report) {
+        if (!Array.isArray(report)) throw new Error('差分レポートの形式が正しくありません。');
+        for (const row of report) {
+          if (typeof row.staffId !== 'string' || typeof row.staffName !== 'string' ||
+              !Number.isInteger(row.requestedDays) || !Number.isFinite(row.requestedHours) ||
+              !Number.isInteger(row.confirmedDays) || !Number.isFinite(row.confirmedHours) ||
+              !Number.isInteger(row.dayDifference) || !Number.isFinite(row.hourDifference) ||
+              !(row.dayDifferenceRate === null || Number.isFinite(row.dayDifferenceRate)) ||
+              !(row.hourDifferenceRate === null || Number.isFinite(row.hourDifferenceRate))) {
+            throw new Error('差分レポートの形式が正しくありません。');
+          }
+        }
+        return report;
+      }
+
+      function formatShiftSummaryRate(rate) {
+        if (rate === null) return '希望なし';
+        const rounded = Math.round(rate * 10) / 10;
+        return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}%`;
+      }
+
+      function formatShiftSummaryDifference(value, unit, rate) {
+        const rounded = unit === '時間' ? Math.round(value * 10) / 10 : value;
+        const amount = `${rounded > 0 ? '+' : ''}${rounded}${unit === '時間' ? '時間' : '日'}`;
+        return `${amount} (${formatShiftSummaryRate(rate)})`;
+      }
+
+      async function loadShiftRequestSummary() {
+        const requestId = ++state.summaryRequestId;
+        const storeId = selectedStore();
+        const targetMonth = monthInput.value;
+        const list = $('#shift-summary-list');
+        const status = $('#shift-summary-status');
+        if (!storeId) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td'); cell.colSpan = 7; cell.textContent = '店舗を選択してください。';
+          row.append(cell); list.replaceChildren(row);
+          setStatus(status, '店舗と月を選択してください。');
+          return;
+        }
+        const loadingRow = document.createElement('tr');
+        const loadingCell = document.createElement('td'); loadingCell.colSpan = 7; loadingCell.textContent = '差分を集計中…';
+        loadingRow.append(loadingCell); list.replaceChildren(loadingRow);
+        setStatus(status, '希望と確定シフトを集計中…');
+        try {
+          const response = await api(`/api/admin/stores/${encodeURIComponent(storeId)}/shift-request-summary/${encodeURIComponent(targetMonth)}`);
+          if (requestId !== state.summaryRequestId) return;
+          const report = validateShiftRequestSummary(response);
+          const rows = report.map((item) => {
+            const row = document.createElement('tr');
+            const cells = [
+              item.staffName,
+              `${item.requestedDays}日`,
+              `${item.requestedHours.toFixed(1)}時間`,
+              `${item.confirmedDays}日`,
+              `${item.confirmedHours.toFixed(1)}時間`,
+              formatShiftSummaryDifference(item.dayDifference, '日', item.dayDifferenceRate),
+              formatShiftSummaryDifference(item.hourDifference, '時間', item.hourDifferenceRate)
+            ];
+            for (let index = 0; index < cells.length; index += 1) {
+              const cell = document.createElement('td'); cell.textContent = cells[index];
+              if (index >= 5) cell.className = 'summary-difference';
+              row.append(cell);
+            }
+            return row;
+          });
+          if (!rows.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td'); cell.colSpan = 7; cell.textContent = 'この店舗にシフト対象のスタッフがいません。';
+            row.append(cell); rows.push(row);
+          }
+          list.replaceChildren(...rows);
+          setStatus(status, `${storeSelect.selectedOptions[0]?.textContent || ''} · ${targetMonth} · ${report.length}人`);
+        } catch (error) {
+          if (requestId !== state.summaryRequestId) return;
+          const row = document.createElement('tr');
+          const cell = document.createElement('td'); cell.colSpan = 7; cell.textContent = '差分を集計できませんでした。';
+          row.append(cell); list.replaceChildren(row);
+          setStatus(status, error.message || '差分を集計できませんでした。', true);
+        }
+      }
+
+      async function loadShiftRequestSubmissions() {
+        const list = $('#submission-list');
+        const status = $('#submission-status');
+        const loadingRow = document.createElement('tr');
+        const loadingCell = document.createElement('td'); loadingCell.colSpan = 3; loadingCell.textContent = '読み込み中…';
+        loadingRow.append(loadingCell); list.replaceChildren(loadingRow);
+        setStatus(status, '提出状況を読み込み中…');
+        try {
+          const report = await api(`/api/admin/shift-requests/${encodeURIComponent(monthInput.value)}/submissions`);
+          const summary = summarizeShiftRequestSubmissions(report, monthInput.value);
+          list.replaceChildren();
+          for (const staff of report) {
+            const row = document.createElement('tr');
+            const name = document.createElement('td'); name.textContent = staff.staffName;
+            const id = document.createElement('td'); id.textContent = staff.staffId;
+            const stateCell = document.createElement('td');
+            const stateLabel = document.createElement('span');
+            stateLabel.className = `submission-state ${staff.submitted ? 'complete' : 'pending'}`;
+            stateLabel.textContent = staff.submitted ? '提出済み' : '未提出';
+            stateCell.append(stateLabel);
+            row.append(name, id, stateCell);
+            list.append(row);
+          }
+          if (!report.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td'); cell.colSpan = 3; cell.textContent = '在籍中のスタッフがいません。';
+            row.append(cell); list.append(row);
+          }
+          setStatus(status, summary.message);
+        } catch (error) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td'); cell.colSpan = 3; cell.textContent = '提出状況を読み込めませんでした。';
+          row.append(cell); list.replaceChildren(row);
+          setStatus(status, error.message || '提出状況を読み込めませんでした。', true);
+        }
+      }
+
+      async function loadShiftRequestDeadline() {
+        const requestId = ++state.deadlineRequestId;
+        const status = $('#shift-request-deadline');
+        setStatus(status, '全店舗共通の希望締切を読み込み中…');
+        try {
+          const setting = await api('/api/admin/settings/shift-request-deadline');
+          if (!setting || !(setting.day === null || (Number.isSafeInteger(setting.day) && setting.day >= 1 && setting.day <= 31))) {
+            throw new Error('希望締切設定の形式が正しくありません。');
+          }
+          if (requestId !== state.deadlineRequestId) return;
+          setStatus(status, setting.day === null
+            ? '全店舗共通 · 希望締切は未設定です。'
+            : `全店舗共通 · 希望提出締切: 毎月${setting.day}日`);
+        } catch (_) {
+          if (requestId !== state.deadlineRequestId) return;
+          setStatus(status, '全社共通の希望締切を読み込めませんでした。全社設定を確認してください。', true);
+        }
+      }
+
+      function summarizeShiftRequestSubmissions(report, month) {
+        if (!Array.isArray(report)) throw new Error('提出状況の形式が正しくありません。');
+        let submittedCount = 0;
+        for (const staff of report) {
+          if (typeof staff.staffId !== 'string' || typeof staff.staffName !== 'string' || typeof staff.submitted !== 'boolean') {
+            throw new Error('提出状況の形式が正しくありません。');
+          }
+          if (staff.submitted) submittedCount += 1;
+        }
+        return {
+          submittedCount,
+          unsubmittedCount: report.length - submittedCount,
+          message: `${month} · 提出済み ${submittedCount}人 / 未提出 ${report.length - submittedCount}人`
+        };
+      }
+
+      function formatAdminShiftRequestTime(start, end) {
+        if (!start && !end) return '時間指定なし';
+        return `${start || '未定'}〜${end || '未定'}`;
+      }
+
+      function adminShiftVisibilityLabel(visibility) {
+        if (visibility === 'admin_only') return '管理者限定';
+        if (visibility === 'none') return '非公開';
+        if (visibility === 'public') return '公開';
+        return '設定不明';
+      }
+
+      async function loadAdminShiftRequests() {
+        const list = $('#admin-request-list');
+        const status = $('#admin-request-status');
+        state.adminRequests = null;
+        state.adminRequestsError = null;
+        renderProxyShiftRequestEditor();
+        const loadingRow = document.createElement('tr');
+        const loadingCell = document.createElement('td'); loadingCell.colSpan = 5; loadingCell.textContent = '読み込み中…';
+        loadingRow.append(loadingCell); list.replaceChildren(loadingRow);
+        setStatus(status, '希望一覧を読み込み中…');
+        try {
+          const requests = await api(`/api/admin/shift-requests/${encodeURIComponent(monthInput.value)}`);
+          if (!Array.isArray(requests)) throw new Error('希望一覧の形式が正しくありません。');
+          state.adminRequests = requests;
+          const rows = [];
+          for (const request of requests) {
+            if (typeof request.date !== 'string' || typeof request.staffId !== 'string' || typeof request.staffName !== 'string' || typeof request.preferredStart !== 'string' || typeof request.preferredEnd !== 'string' || typeof request.note !== 'string' || typeof request.visibility !== 'string') {
+              throw new Error('希望一覧の形式が正しくありません。');
+            }
+            const row = document.createElement('tr');
+            const date = document.createElement('td'); date.textContent = request.date;
+            const staff = document.createElement('td');
+            const name = document.createElement('span'); name.textContent = request.staffName;
+            const staffId = document.createElement('small'); staffId.className = 'admin-request-staff-id'; staffId.textContent = request.staffId;
+            staff.append(name, staffId);
+            const time = document.createElement('td'); time.textContent = formatAdminShiftRequestTime(request.preferredStart, request.preferredEnd);
+            const visibility = document.createElement('td'); visibility.textContent = adminShiftVisibilityLabel(request.visibility);
+            const note = document.createElement('td'); note.className = 'admin-request-note'; note.textContent = request.note || '—';
+            row.append(date, staff, time, visibility, note);
+            rows.push(row);
+          }
+          if (!rows.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td'); cell.colSpan = 5; cell.textContent = 'この月に希望は登録されていません。';
+            row.append(cell); rows.push(row);
+          }
+          list.replaceChildren(...rows);
+          setStatus(status, `${monthInput.value} · ${requests.length}件`);
+          renderProxyShiftRequestEditor();
+        } catch (error) {
+          state.adminRequests = null;
+          state.adminRequestsError = error.message || '希望一覧を読み込めませんでした。';
+          const row = document.createElement('tr');
+          const cell = document.createElement('td'); cell.colSpan = 5; cell.textContent = '希望一覧を読み込めませんでした。';
+          row.append(cell); list.replaceChildren(row);
+          setStatus(status, state.adminRequestsError, true);
+          renderProxyShiftRequestEditor();
+        }
+      }
+
+      function collectProxyShiftRequestEntries(rows) {
+        return rows.map((row) => ({
+          date: row.date,
+          preferredStart: row.preferredStart || '',
+          preferredEnd: row.preferredEnd || '',
+          note: (row.note || '').trim()
+        })).filter((row) => row.preferredStart || row.preferredEnd || row.note);
+      }
+
+      async function loadProxyStaff() {
+        const select = $('#proxy-request-staff');
+        state.proxyStaffLoaded = false;
+        state.proxyStaffError = null;
+        renderProxyShiftRequestEditor();
+        try {
+          const staff = await api('/api/staff');
+          if (!Array.isArray(staff)) throw new Error('スタッフ一覧の形式が正しくありません。');
+          state.proxyStaff = staff.filter((person) => person.role === 'staff' && person.status === 'active');
+          state.proxyStaffLoaded = true;
+          select.replaceChildren(new Option(state.proxyStaff.length ? 'スタッフを選択' : '対象スタッフがいません', ''));
+          for (const person of state.proxyStaff) select.append(new Option(`${person.name} (${person.staffId})`, person.staffId));
+          renderProxyShiftRequestEditor();
+        } catch (error) {
+          state.proxyStaff = [];
+          state.proxyStaffLoaded = true;
+          state.proxyStaffError = error.message || 'スタッフ一覧を読み込めませんでした。';
+          select.replaceChildren(new Option('スタッフ一覧を読み込めませんでした', ''));
+          renderProxyShiftRequestEditor();
+        }
+      }
+
+      function renderProxyShiftRequestEditor() {
+        const body = $('#proxy-request-body');
+        const status = $('#proxy-request-status');
+        const select = $('#proxy-request-staff');
+        const button = $('#save-proxy-request');
+        const month = monthInput.value;
+        $('#proxy-request-month-label').textContent = `対象月: ${month}`;
+        body.replaceChildren();
+        button.disabled = true;
+
+        function showMessage(message, error = false) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td'); cell.colSpan = 4; cell.textContent = message;
+          row.append(cell); body.replaceChildren(row);
+          setStatus(status, message, error);
+        }
+
+        if (!state.proxyStaffLoaded) return showMessage('スタッフを読み込み中…');
+        if (state.proxyStaffError) return showMessage(state.proxyStaffError, true);
+        if (!state.proxyStaff.length) return showMessage('対象スタッフがいません。');
+        const staffId = select.value;
+        if (!staffId) return showMessage('スタッフを選択してください。');
+        if (!Array.isArray(state.adminRequests)) {
+          return showMessage(state.adminRequestsError || '対象月の希望を読み込み中です。', Boolean(state.adminRequestsError));
+        }
+
+        const [year, monthNumber] = month.split('-').map(Number);
+        const daysInMonth = new Date(year, monthNumber, 0).getDate();
+        const existingByDate = new Map(state.adminRequests
+          .filter((request) => request.staffId === staffId)
+          .map((request) => [request.date, request]));
+        const staffName = state.proxyStaff.find((person) => person.staffId === staffId)?.name || staffId;
+        const rows = [];
+        for (let day = 1; day <= daysInMonth; day += 1) {
+          const date = `${month}-${String(day).padStart(2, '0')}`;
+          const existing = existingByDate.get(date) || {};
+          const row = document.createElement('tr'); row.dataset.date = date;
+          const dateCell = document.createElement('td'); dateCell.textContent = date;
+          const startCell = document.createElement('td');
+          const start = document.createElement('input'); start.type = 'time'; start.className = 'proxy-request-start'; start.value = existing.preferredStart || ''; start.setAttribute('aria-label', `${date} 希望開始`);
+          startCell.append(start);
+          const endCell = document.createElement('td');
+          const end = document.createElement('input'); end.type = 'time'; end.className = 'proxy-request-end'; end.value = existing.preferredEnd || ''; end.setAttribute('aria-label', `${date} 希望終了`);
+          endCell.append(end);
+          const noteCell = document.createElement('td');
+          const note = document.createElement('input'); note.type = 'text'; note.className = 'proxy-request-note'; note.maxLength = 2000; note.value = existing.note || ''; note.setAttribute('aria-label', `${date} 希望メモ`);
+          noteCell.append(note);
+          row.append(dateCell, startCell, endCell, noteCell);
+          rows.push(row);
+        }
+        body.replaceChildren(...rows);
+        button.disabled = false;
+        setStatus(status, `${staffName}さんの${month}の希望を編集できます。`);
+      }
+
+      async function saveProxyShiftRequest() {
+        const staffId = $('#proxy-request-staff').value;
+        const status = $('#proxy-request-status');
+        const button = $('#save-proxy-request');
+        if (!staffId) return setStatus(status, 'スタッフを選択してください。', true);
+        if (!Array.isArray(state.adminRequests)) return setStatus(status, '対象月の希望を読み込めないため保存できません。', true);
+        const rows = [...$('#proxy-request-body').querySelectorAll('tr')].map((row) => ({
+          date: row.dataset.date,
+          preferredStart: row.querySelector('.proxy-request-start').value,
+          preferredEnd: row.querySelector('.proxy-request-end').value,
+          note: row.querySelector('.proxy-request-note').value
+        }));
+        const entries = collectProxyShiftRequestEntries(rows);
+        button.disabled = true;
+        setStatus(status, '代理入力を保存中…');
+        try {
+          await api(`/api/admin/staff/${encodeURIComponent(staffId)}/shift-requests/${encodeURIComponent(monthInput.value)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ entries })
+          });
+          await refresh();
+          if (Array.isArray(state.adminRequests)) {
+            const staffName = state.proxyStaff.find((person) => person.staffId === staffId)?.name || staffId;
+            setStatus(status, `${staffName}さんの希望を${entries.length}日分保存し、監査記録しました。`);
+          } else {
+            setStatus(status, '保存しましたが、最新の希望一覧を再読み込みできませんでした。', true);
+          }
+        } catch (error) {
+          setStatus(status, error.message || '代理入力を保存できませんでした。', true);
+        } finally {
+          button.disabled = !Array.isArray(state.adminRequests) || !$('#proxy-request-staff').value;
+        }
+      }
+
+      async function loadShifts() {
+        const storeId = selectedStore();
+        state.shifts = await api(`/api/stores/${encodeURIComponent(storeId)}/shifts?month=${encodeURIComponent(monthInput.value)}`);
+        renderShifts();
+      }
+
+      function resetForm() {
+        state.editingId = null;
+        form.reset();
+        $('#shift-date').value = `${monthInput.value || monthKey()}-01`;
+        $('#editor-title').textContent = 'シフトを追加';
+        $('#save-shift').textContent = 'シフトを追加';
+        $('#reset-form').hidden = true;
+        setStatus($('#form-status'), '');
+      }
+
+      function beginEdit(shift) {
+        state.editingId = shift.shiftId;
+        if (![...staffSelect.options].some((option) => option.value === shift.staffId)) {
+          staffSelect.append(new Option(shift.staffName, shift.staffId));
+        }
+        staffSelect.value = shift.staffId;
+        $('#shift-date').value = shift.date;
+        $('#start-time').value = shift.startTime;
+        $('#end-time').value = shift.endTime;
+        $('#editor-title').textContent = 'シフトを編集';
+        $('#save-shift').textContent = '変更を保存';
+        $('#reset-form').hidden = false;
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      async function saveShift(event) {
+        event.preventDefault();
+        const storeId = selectedStore();
+        if (!storeId) return setStatus($('#form-status'), '店舗を選択してください。', true);
+        const payload = {
+          staffId: staffSelect.value,
+          date: $('#shift-date').value,
+          startTime: $('#start-time').value,
+          endTime: $('#end-time').value
+        };
+        if (!payload.date.startsWith(`${monthInput.value}-`)) {
+          return setStatus($('#form-status'), '日付を対象月の範囲から選んでください。', true);
+        }
+        const button = $('#save-shift');
+        button.disabled = true;
+        setStatus($('#form-status'), '保存中…');
+        try {
+          const editing = state.editingId;
+          const url = `/api/stores/${encodeURIComponent(storeId)}/shifts${editing ? `/${encodeURIComponent(editing)}` : ''}`;
+          await api(url, { method: editing ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+          resetForm();
+          setStatus($('#form-status'), editing ? 'シフトを更新しました。' : 'シフトを追加しました。');
+          await refresh();
+        } catch (error) {
+          setStatus($('#form-status'), error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function cancelShift(shift) {
+        if (!window.confirm(`${shift.staffName} さんの ${shift.date} のシフトを取り消しますか？`)) return;
+        try {
+          await api(`/api/stores/${encodeURIComponent(selectedStore())}/shifts/${encodeURIComponent(shift.shiftId)}`, { method: 'DELETE' });
+          if (state.editingId === shift.shiftId) resetForm();
+          setStatus($('#form-status'), 'シフトを取り消しました。');
+          await refresh();
+        } catch (error) {
+          setStatus($('#form-status'), error.message, true);
+        }
+      }
+
+      async function loadStores() {
+        state.stores = await api('/api/stores');
+        await loadProxyStaff();
+        const active = state.stores.filter((store) => store.status === 'active');
+        storeSelect.replaceChildren(new Option(active.length ? '店舗を選択' : '店舗がありません', ''));
+        for (const store of active) storeSelect.append(new Option(store.name, store.storeId));
+        if (active.length) {
+          storeSelect.value = active[0].storeId;
+          updateConfirmedShiftsExportLink();
+          updateAttendanceExportLink();
+          await refresh();
+        } else {
+          updateConfirmedShiftsExportLink();
+          updateAttendanceExportLink();
+          addEmpty('先に店舗を登録してください。');
+          await refresh();
+        }
+      }
+
+      monthInput.value = monthKey();
+      updateShiftRequestsExportLink();
+      $('#shift-date').value = `${monthInput.value}-01`;
+      storeSelect.addEventListener('change', () => {
+        updateConfirmedShiftsExportLink();
+        updateAttendanceExportLink();
+        resetForm();
+        refresh();
+      });
+      monthInput.addEventListener('change', () => {
+        updateShiftRequestsExportLink();
+        updateConfirmedShiftsExportLink();
+        updateAttendanceExportLink();
+        $('#shift-date').value = `${monthInput.value}-01`;
+        resetForm();
+        refresh();
+      });
+      exportMenu.addEventListener('toggle', updateExportMenuSpacing);
+      window.addEventListener('resize', updateExportMenuSpacing);
+      $('#refresh').addEventListener('click', refresh);
+      sqliteDiagnosticButton.addEventListener('click', runSqliteDiagnostic);
+      migrationFilesInput.addEventListener('change', () => {
+        resetGoogleMigration('CSV移行を選択しました。Google Sheets状態を破棄しました。');
+        migrationBundle = null;
+        migrationReport = null;
+        migrationResults.replaceChildren();
+        migrationIssues.replaceChildren();
+        const validSelection = migrationFileSelection();
+        migrationDryRunButton.disabled = !validSelection;
+        migrationApplyButton.disabled = true;
+        setStatus(
+          migrationStatus,
+          validSelection
+            ? '12個のCSVを選択しました。取り込む前にdry-runを実行してください。'
+            : '12個のCSVを、指定されたファイル名で重複なく選択してください。',
+          !validSelection
+        );
+      });
+      migrationDryRunButton.addEventListener('click', runMigrationDryRun);
+      migrationApplyButton.addEventListener('click', applyMigration);
+      migrationGoogleInspectButton.addEventListener('click', inspectGoogleMigration);
+      migrationGoogleDryRunButton.addEventListener('click', dryRunGoogleMigration);
+      migrationGoogleApplyButton.addEventListener('click', applyGoogleMigration);
+      migrationGoogleCancelButton.addEventListener('click', () => resetGoogleMigration());
+      migrationGoogleUnsupportedAck.addEventListener('change', () => {
+        migrationGoogleDryRunButton.disabled = migrationGooglePhase !== 'inspected' || !migrationGoogleAuthorizationReady || !migrationGoogleUnsupportedAck.checked;
+      });
+      for (const input of [migrationGoogleLink, migrationGoogleStoreId, migrationGoogleOneStore]) {
+        input.addEventListener('change', () => resetGoogleMigration('入力が変わったため、確認状態を破棄しました。'));
+      }
+      for (const input of [migrationGoogleStoreName, migrationGoogleTimezone]) {
+        input.addEventListener('change', () => {
+          if (migrationGooglePhase === 'dry_run') {
+            migrationGooglePhase = 'inspected';
+            migrationReport = null;
+            migrationGoogleApplyButton.disabled = true;
+            migrationGoogleDryRunButton.disabled = !migrationGoogleAuthorizationReady || !migrationGoogleUnsupportedAck.checked;
+            renderMigrationReport({ entities: [] });
+            setStatus(migrationGoogleStatus, '補正値が変わったため、dry-run結果を破棄しました。再検査してください。');
+          }
+        });
+      }
+      $('#reset-form').addEventListener('click', resetForm);
+      form.addEventListener('submit', saveShift);
+      $('#proxy-request-staff').addEventListener('change', renderProxyShiftRequestEditor);
+      $('#save-proxy-request').addEventListener('click', saveProxyShiftRequest);
+      loadStores().catch((error) => {
+        setStatus($('#list-status'), error.message, true);
+        void Promise.all([loadShiftRequestSubmissions(), loadAdminShiftRequests(), loadProxyStaff()]);
+      });
+      void loadGoogleMigrationState();
+    })();
+  </script>
+  <script src="/admin-shell.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | ログイン</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #263128; background: #f4f6ef; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px; }
+    main { width: min(100%, 420px); padding: 28px; border: 1px solid #e0e6dc; border-radius: 18px; background: #fff; box-shadow: 0 4px 18px rgb(34 50 32 / 6%); }
+    h1 { margin: 0 0 6px; font-size: 1.625rem; }
+    p { color: #3e4b40; font-size: 1.1rem; font-weight: 500; line-height: 1.55; }
+    form { display: grid; gap: 14px; margin-top: 24px; }
+    label { display: grid; gap: 6px; font-size: 1rem; font-weight: 650; }
+    input, button, .login-link { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #cfd8cb; border-radius: 9px; font: inherit; }
+    input:focus, button:focus-visible, .login-link:focus-visible { outline: 3px solid #a8c696; outline-offset: 2px; }
+    button { border: 0; background: #4f7545; color: #fff; font-weight: 700; cursor: pointer; }
+    .login-link { display: block; margin-top: 14px; background: #fff; color: #263128; text-align: center; text-decoration: none; font-weight: 700; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #status { min-height: 1.5em; margin: 0; }
+    #status.error { color: #a53636; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>PalLog</h1>
+    <p>スタッフIDと8桁のパスコードでログインしてください。</p>
+    <form id="login-form" hidden>
+      <label for="staff-id">スタッフID
+        <input id="staff-id" name="staffId" autocomplete="username" required maxlength="255">
+      </label>
+      <label for="passcode">パスコード
+        <input id="passcode" name="passcode" type="password" inputmode="numeric" pattern="[0-9]{8}" autocomplete="current-password" required maxlength="8">
+      </label>
+      <button id="submit" type="submit">ログイン</button>
+    </form>
+    <a id="google-login" class="login-link" href="/api/auth/google" hidden>Googleでログイン</a>
+    <a id="help-link" class="login-link" href="/help">使い方・困ったとき</a>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    (() => {
+      const form = document.querySelector('#login-form');
+      const button = document.querySelector('#submit');
+      const status = document.querySelector('#status');
+      const googleLogin = document.querySelector('#google-login');
+      const query = new URLSearchParams(window.location.search);
+      function safeClockReturnTo(candidate) {
+        if (!candidate || !candidate.startsWith('/clock') || candidate.startsWith('//')) return null;
+        try {
+          const destination = new URL(candidate, window.location.origin);
+          if (destination.origin !== window.location.origin || destination.pathname !== '/clock' || destination.hash) return null;
+          const entries = [...destination.searchParams.entries()];
+          if (entries.length === 0) return '/clock';
+          const keys = entries.map(([key]) => key);
+          if (entries.length !== 3 || ['store_id', 'date', 'token'].some((key) => keys.filter((item) => item === key).length !== 1)) return null;
+          if (entries.some(([, value]) => !value)) return null;
+          return `${destination.pathname}${destination.search}`;
+        } catch (_) {
+          return null;
+        }
+      }
+      function safeOAuthReturnTo(candidate) {
+        if (!candidate || candidate.length > 4096 || !candidate.startsWith('/oauth/authorize?') || candidate.startsWith('//')) return null;
+        try {
+          const destination = new URL(candidate, window.location.origin);
+          if (destination.origin !== window.location.origin || destination.pathname !== '/oauth/authorize' || destination.hash) return null;
+          return `${destination.pathname}${destination.search}`;
+        } catch (_) {
+          return null;
+        }
+      }
+      // end safeOAuthReturnTo
+      const returnTo = safeClockReturnTo(query.get('return_to')) || safeOAuthReturnTo(query.get('return_to'));
+      if (returnTo) googleLogin.href = `/api/auth/google?return_to=${encodeURIComponent(returnTo)}`;
+      if (query.get('error') === 'google') {
+        status.textContent = 'Googleでログインできませんでした。設定を確認するか、パスコードでお試しください。';
+        status.classList.add('error');
+      }
+      fetch('/api/auth/options', { credentials: 'same-origin' })
+        .then((response) => { if (!response.ok) throw new Error(); return response.json(); })
+        .then((options) => {
+          form.hidden = !options.passcodeEnabled;
+          googleLogin.hidden = !options.googleEnabled;
+          if (!options.passcodeEnabled && !options.googleEnabled) {
+            status.textContent = 'ログイン方法が設定されていません。管理者へ連絡してください。';
+          }
+        })
+        .catch(() => { status.textContent = 'ログイン方法を確認できませんでした。'; status.classList.add('error'); });
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        status.textContent = '';
+        status.classList.remove('error');
+        button.disabled = true;
+        try {
+          const response = await fetch('/api/auth/passcode', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              staffId: form.elements.staffId.value.trim(),
+              passcode: form.elements.passcode.value
+            })
+          });
+          if (!response.ok) throw new Error('スタッフIDまたはパスコードを確認してください。');
+          const user = await response.json();
+          window.location.assign(returnTo || (user.role === 'admin' ? '/admin' : '/'));
+        } catch (error) {
+          status.textContent = error.message || 'ログインできませんでした。';
+          status.classList.add('error');
+          form.elements.passcode.value = '';
+          form.elements.passcode.focus();
+        } finally {
+          button.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

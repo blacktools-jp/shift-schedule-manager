@@ -1,0 +1,33 @@
+﻿[package]
+name = "pallog"
+version = "0.9.36"
+edition = "2024"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+axum = "0.8.9"
+argon2 = "0.5.3"
+base64 = "0.22.1"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = "0.10.4"
+percent-encoding = "2.3.2"
+ring = "0.17.14"
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
+rsa = "0.9.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rand_core = { version = "0.6.4", features = ["getrandom"] }
+sha2 = { version = "0.10.9", features = ["oid"] }
+subtle = "2.6.1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "sqlite", "migrate", "macros"] }
+url = "2.5.8"
+webpki-roots = "1.0.10"
+csv = "1.4.0"
+zeroize = "1.8"
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }

@@ -1,0 +1,56 @@
+[Unit]
+Description=PalLog Rust service
+After=network.target
+Wants=network.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=pallog
+Group=pallog
+WorkingDirectory=/var/lib/pallog
+StateDirectory=pallog
+StateDirectoryMode=0700
+RuntimeDirectory=pallog
+RuntimeDirectoryMode=0700
+UMask=0077
+Environment=PALLOG_BIND_ADDR=127.0.0.1:3000
+Environment=PALLOG_DATABASE_PATH=/var/lib/pallog/pallog.sqlite3
+Environment=PALLOG_ATTACHMENT_DIR=/var/lib/pallog/attachments
+Environment=PALLOG_ENV=production
+ExecStartPre=/usr/bin/mkdir -p /var/lib/pallog/attachments
+ExecStart=/usr/local/bin/pallog
+ExecStartPost=/usr/bin/curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --retry-max-time 15 --max-time 2 http://127.0.0.1:3000/readyz
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30s
+TimeoutStopSec=15s
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectControlGroups=true
+ProtectProc=invisible
+ProcSubset=pid
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+ReadWritePaths=/var/lib/pallog
+
+[Install]
+WantedBy=multi-user.target

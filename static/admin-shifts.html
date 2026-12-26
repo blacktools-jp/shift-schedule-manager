@@ -1,0 +1,1988 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | 確定シフト</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #263128;
+      --muted: #69756b;
+      --line: #e0e6dc;
+      --surface: #fff;
+      --canvas: #f4f6ef;
+      --accent: #4f7545;
+      --accent-soft: #eaf1e5;
+      --danger: #a53636;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 16px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .panel h2 { margin: 0 0 4px; font-size: 1.08rem; }
+    .caption { margin: 0; color: var(--muted); font-size: .85rem; }
+    .status { min-height: 1.4em; margin: 10px 0 0; color: var(--muted); font-size: .88rem; }
+    .status.error { color: var(--danger); font-weight: 700; }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 7px 14px;
+      color: #fff;
+      background: var(--accent);
+      border: 0;
+      border-radius: 9px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .button.secondary { color: var(--ink); background: #fff; border: 1px solid var(--line); }
+    .button.small { min-height: 32px; padding: 5px 10px; font-size: .82rem; }
+    .button:disabled { cursor: not-allowed; opacity: .55; }
+    .store-quick-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .store-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 6px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      font-size: .88rem;
+      font-weight: 700;
+      transition: background .15s, border-color .15s;
+    }
+    .store-tab-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+    .store-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      flex: 0 0 auto;
+    }
+    .toolbar-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+    .toolbar-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: end;
+      gap: 12px;
+    }
+    .month-nav-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 8px;
+    }
+    .month-nav-group label {
+      display: grid;
+      gap: 4px;
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .month-nav-group input[type="month"] {
+      min-height: 38px;
+      padding: 6px 10px;
+      border: 1px solid #cbd4c8;
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .view-mode-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    [data-view-mode][aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #20381d;
+    }
+    .staff-filter-bar {
+      padding: 10px 12px;
+      background: #f7f9f5;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .staff-filter-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .staff-filter-summary { font-size: .84rem; font-weight: 700; }
+    .staff-filter-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .staff-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 30px;
+      padding: 3px 10px;
+      border: 1px solid #cbd4c8;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      font-size: .8rem;
+      font-weight: 650;
+    }
+    .staff-filter-chip[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #1f351d;
+    }
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .summary-card {
+      border: 1px solid var(--line);
+      border-left-width: 5px;
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #fafcf9;
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+    .summary-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .summary-card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: .96rem;
+    }
+    .summary-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: .82rem;
+      color: #31452e;
+      font-weight: 650;
+    }
+    .summary-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .shortage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: .74rem;
+      font-weight: 750;
+      background: #ffebee;
+      border: 1px solid #ef9a9a;
+      color: #9f1d1d;
+    }
+    .ok-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: .74rem;
+      font-weight: 750;
+      background: #e8f5e9;
+      border: 1px solid #a5d6a7;
+      color: #1b5e20;
+    }
+    .muted-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: .72rem;
+      font-weight: 650;
+      background: #f1f4ee;
+      border: 1px solid #d5ddd0;
+      color: #5c685c;
+    }
+    .conflict-pill {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-size: .68rem;
+      font-weight: 800;
+      margin-left: 3px;
+    }
+    .conflict-pill.multi {
+      background: #e3f2fd;
+      border: 1px solid #90caf9;
+      color: #0d47a1;
+    }
+    .conflict-pill.overlap {
+      background: #ffebee;
+      border: 1px solid #ef9a9a;
+      color: #b71c1c;
+    }
+    .scroll-x-box {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+    .calendar-table {
+      width: 100%;
+      min-width: 780px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .calendar-table th {
+      padding: 8px 6px;
+      background: #f7f9f5;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      font-size: .8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .calendar-table th.sun { color: #a53636; }
+    .calendar-table th.sat { color: #2b5b84; }
+    .calendar-table td {
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      padding: 6px;
+      height: 128px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .calendar-table th:last-child,
+    .calendar-table td:last-child { border-right: 0; }
+    .calendar-table tr:last-child td { border-bottom: 0; }
+    .calendar-table td.padding-cell { background: #f8faf6; }
+    .calendar-table td.day-cell { cursor: pointer; transition: background .12s, box-shadow .12s; }
+    .calendar-table td.day-cell:hover { background: #f5f9f2; }
+    .calendar-table td.day-cell.selected-day {
+      background: #eff7e8;
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+    .calendar-table td.day-cell.today-cell .day-num-badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .cal-day-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+    .day-num-badge {
+      font-size: .82rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .day-num-badge.sun { color: #a53636; }
+    .day-num-badge.sat { color: #2b5b84; }
+    .cal-store-block {
+      border-radius: 8px;
+      border: 1px solid;
+      padding: 4px 5px;
+      margin-top: 4px;
+      font-size: .72rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 2px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    .cal-store-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 2px 4px;
+      font-weight: 800;
+      min-width: 0;
+    }
+    .cal-store-head > span:first-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .cal-warn-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 999px;
+      font-size: .64rem;
+      font-weight: 750;
+      line-height: 1.2;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: #fff8e1;
+      border: 1px solid #e6c665;
+      color: #7a5200;
+      cursor: help;
+    }
+    .cal-shift-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 2px;
+    }
+    .cal-shift-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 3px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .cal-shift-time {
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .split-calendars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .split-calendar-card {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: #fafcf9;
+    }
+    .split-calendar-card .calendar-table { min-width: 460px; }
+    .split-calendar-card .calendar-table td { height: 104px; }
+    .matrix-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: .76rem;
+    }
+    .matrix-table th, .matrix-table td {
+      min-width: 92px;
+      padding: 6px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      text-align: center;
+      vertical-align: top;
+    }
+    .matrix-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f7f9f5;
+      color: var(--muted);
+    }
+    .matrix-table .staff-col {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      min-width: 165px;
+      max-width: 210px;
+      text-align: left;
+      background: #fff;
+    }
+    .matrix-table thead .staff-col { z-index: 3; background: #f7f9f5; }
+    .matrix-table th.selected-day,
+    .matrix-table td.selected-day { background: #eff7e8; }
+    .matrix-shift-chip {
+      display: grid;
+      gap: 1px;
+      padding: 3px 5px;
+      border-radius: 6px;
+      border: 1px solid;
+      margin-bottom: 3px;
+      font-size: .71rem;
+      font-weight: 700;
+      text-align: left;
+    }
+    .timeline-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .timeline-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .timeline-controls input[type="date"] {
+      min-height: 36px;
+      padding: 4px 8px;
+      border: 1px solid #cbd4c8;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .timeline-stores {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+    .timeline-store-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fafcf9;
+      min-width: 0;
+    }
+    .timeline-store-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .timeline-track-area {
+      min-width: 680px;
+      display: grid;
+      gap: 6px;
+    }
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+    }
+    .timeline-row-label {
+      font-size: .78rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .timeline-track {
+      position: relative;
+      height: 28px;
+      border: 1px solid #d5ddd0;
+      border-radius: 7px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .timeline-axis {
+      position: relative;
+      height: 20px;
+      font-size: .68rem;
+      color: var(--muted);
+    }
+    .timeline-tick {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .timeline-bar {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      border-radius: 5px;
+      padding: 0 7px;
+      display: flex;
+      align-items: center;
+      font-size: .72rem;
+      font-weight: 750;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid;
+    }
+    .timeline-cov-seg {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .68rem;
+      font-weight: 750;
+      border-right: 1px solid #fff;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .timeline-cov-seg.shortage { background: #ffe082; color: #5f3d00; }
+    .timeline-cov-seg.excess { background: #ffcdd2; color: #7f1d1d; }
+    .timeline-cov-seg.satisfied { background: #c8e6c9; color: #1b5e20; }
+    .mobile-day-cards {
+      display: none;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .mobile-store-card {
+      border: 1px solid var(--line);
+      border-left-width: 5px;
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+      display: grid;
+      gap: 8px;
+    }
+    .mobile-shift-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 6px;
+    }
+    .mobile-shift-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: #f7f9f5;
+      border: 1px solid var(--line);
+      font-size: .84rem;
+    }
+    @media (max-width: 1100px) {
+      .split-calendars-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .panel { padding: 12px; }
+      .toolbar-top { align-items: stretch; }
+      .month-nav-group { width: 100%; }
+      .mobile-day-cards { display: grid; }
+      #calendar-container .calendar-table { min-width: 640px; }
+      #calendar-container .calendar-table td { height: 106px; }
+    }
+    @media print {
+      header.app-header,
+      nav.admin-tabs,
+      .store-quick-tabs,
+      .toolbar-panel,
+      .summary-actions,
+      .timeline-controls button,
+      #print-shifts-btn { display: none !important; }
+      .shell.app-shell.admin-shell { max-width: none; padding: 0; }
+      .panel { border: 1px solid #999; box-shadow: none; break-inside: avoid; }
+      .scroll-x-box { overflow: visible; border: 0; }
+      .calendar-table { min-width: 0; width: 100%; }
+    }
+  </style>
+  <link rel="stylesheet" href="/admin-shell.css">
+</head>
+<body>
+  <div class="shell app-shell admin-shell">
+    <header class="app-header">
+      <h1>PalLog 管理者 <span class="page-name">確定シフト</span></h1>
+      <nav class="user-badge" aria-label="管理者メニュー">
+        <a href="/">スタッフ画面を見る</a>
+        <a href="/admin/help">ヘルプ・運用手順</a>
+        <details class="admin-tools-menu">
+          <summary>管理ツール</summary>
+          <div class="admin-tools-list">
+            <a href="/admin/migration">データ移行</a>
+            <a href="/admin/settings">全社設定</a>
+            <a href="/admin/settings/staff">スタッフ設定</a>
+            <a href="/admin/audit">操作履歴</a>
+          </div>
+        </details>
+        <button class="button secondary" type="button" data-admin-logout>ログアウト</button>
+      </nav>
+    </header>
+    <nav class="tab-bar top-bar admin-tabs" aria-label="管理者の主な画面">
+      <a href="/admin/shifts" class="confirmed-shift-link" data-admin-tab="confirmed-shifts" aria-current="page"><span class="tab-icon" aria-hidden="true">👁️</span>確定シフト</a>
+      <a href="/admin" data-admin-tab="shift"><span class="tab-icon" aria-hidden="true">✏️</span>シフト作成</a>
+      <a href="/admin/attendance" data-admin-tab="attendance"><span class="tab-icon" aria-hidden="true">⏱️</span>勤怠</a>
+      <a href="/admin/settings/staff" data-admin-tab="staff"><span class="tab-icon" aria-hidden="true">👥</span>スタッフ</a>
+      <a href="/admin/payroll" data-admin-tab="payroll"><span class="tab-icon" aria-hidden="true">💴</span>給与</a>
+    </nav>
+
+    <div id="store-quick-tabs" class="store-quick-tabs" role="group" aria-label="表示店舗切替"></div>
+
+    <section class="panel toolbar-panel" aria-label="確定シフト表示条件">
+      <div class="toolbar-top">
+        <div class="month-nav-group">
+          <button id="prev-month" class="button secondary small" type="button">◀ 前月</button>
+          <label for="target-month">対象月
+            <input id="target-month" type="month" required>
+          </label>
+          <button id="next-month" class="button secondary small" type="button">翌月 ▶</button>
+          <button id="jump-today" class="button secondary small" type="button">今日を表示</button>
+          <button id="refresh" class="button small" type="button">再読込</button>
+        </div>
+        <div class="view-mode-group" role="group" aria-label="表示形式切替">
+          <button class="button secondary small" type="button" data-view-mode="split-calendar" aria-pressed="true">📅 2店舗並列カレンダー</button>
+          <button class="button secondary small" type="button" data-view-mode="unified-calendar" aria-pressed="false">📅 2店舗統合カレンダー</button>
+          <button class="button secondary small" type="button" data-view-mode="staff-matrix" aria-pressed="false">📋 スタッフ×日一覧表</button>
+          <button id="print-shifts-btn" class="button secondary small" type="button">🖨️ 印刷</button>
+        </div>
+      </div>
+
+      <div id="staff-filter-bar" class="staff-filter-bar" role="group" aria-label="スタッフ絞り込み">
+        <div class="staff-filter-header">
+          <span id="staff-filter-summary" class="staff-filter-summary">表示スタッフ: 全員</span>
+          <button id="staff-filter-all" class="button secondary small" type="button">全員表示</button>
+        </div>
+        <div id="staff-filter-list" class="staff-filter-list"></div>
+      </div>
+
+      <p id="page-status" class="status" role="status" aria-live="polite">確定シフトを読み込み中…</p>
+      <div id="store-summary-cards" class="summary-cards"></div>
+    </section>
+
+    <section class="panel" id="calendar-panel" aria-labelledby="calendar-panel-title">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px;">
+        <div>
+          <h2 id="calendar-panel-title">確定シフトカレンダー</h2>
+          <p class="caption">日付をクリックすると下の「人の配置タイムライン」にその日の時間帯別配置を表示します。</p>
+        </div>
+      </div>
+      <div id="calendar-container"></div>
+    </section>
+
+    <section class="panel" id="day-timeline-panel" aria-labelledby="day-timeline-title">
+      <div class="timeline-header">
+        <div>
+          <h2 id="day-timeline-title">人の配置タイムライン</h2>
+          <p id="day-timeline-subtitle" class="caption">日別の店舗別シフト時間帯と必要人数の充足状況を表示します。</p>
+        </div>
+        <div class="timeline-controls">
+          <button id="timeline-prev-day" class="button secondary small" type="button">◀ 前の日</button>
+          <input id="timeline-date" type="date" aria-label="タイムライン対象日">
+          <button id="timeline-next-day" class="button secondary small" type="button">次の日 ▶</button>
+        </div>
+      </div>
+      <div id="mobile-day-cards" class="mobile-day-cards" aria-label="選択日の店舗別出勤一覧"></div>
+      <div id="timeline-container" class="timeline-stores"></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (selector) => document.querySelector(selector);
+      const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+
+      function monthDayCount(month) {
+        const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+        if (!match) throw new Error('対象月の形式が正しくありません。');
+        const year = Number(match[1]);
+        const monthNumber = Number(match[2]);
+        if (year < 1) throw new Error('対象月の形式が正しくありません。');
+        if (monthNumber === 2) {
+          return year % 400 === 0 || (year % 4 === 0 && year % 100 !== 0) ? 29 : 28;
+        }
+        return [4, 6, 9, 11].includes(monthNumber) ? 30 : 31;
+      }
+
+      function monthDates(month) {
+        const [year, monthNumber] = month.split('-').map(Number);
+        const days = monthDayCount(month);
+        return Array.from({ length: days }, (_, index) => {
+          const day = index + 1;
+          const date = `${month}-${String(day).padStart(2, '0')}`;
+          const weekdayIndex = new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay();
+          return { day, date, weekdayIndex, weekdayLabel: weekdays[weekdayIndex] };
+        });
+      }
+
+      function shiftMonthKey(month, delta) {
+        monthDayCount(month);
+        const [year, monthNumber] = month.split('-').map(Number);
+        const target = new Date(Date.UTC(year, monthNumber - 1 + delta, 1));
+        return `${target.getUTCFullYear()}-${String(target.getUTCMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function parseShiftMinutes(timeStr) {
+        if (typeof timeStr !== 'string') throw new Error('時刻の形式が正しくありません。');
+        if (timeStr === '24:00') return 1440;
+        const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(timeStr);
+        if (!match) throw new Error('時刻の形式が正しくありません。');
+        return Number(match[1]) * 60 + Number(match[2]);
+      }
+
+      function assignStoreThemePalette(stores) {
+        const swatches = [
+          { accent: '#4f7545', soft: '#edf6e8', border: '#b8d4ad', dot: '#5f8c32', label: '店舗1' },
+          { accent: '#b85c14', soft: '#fff3e2', border: '#f0c690', dot: '#e07b24', label: '店舗2' },
+          { accent: '#1b6b7a', soft: '#e6f5f8', border: '#9fd0db', dot: '#238294', label: '店舗3' },
+          { accent: '#6b4897', soft: '#f3eefb', border: '#c9b4e6', dot: '#7d56ad', label: '店舗4' },
+          { accent: '#455a64', soft: '#eef2f4', border: '#b8c4ca', dot: '#546e7a', label: '店舗5' },
+        ];
+        const map = new Map();
+        (Array.isArray(stores) ? stores : []).forEach((store, index) => {
+          const theme = swatches[index % swatches.length];
+          map.set(store.storeId, theme);
+        });
+        return map;
+      }
+
+      function evaluateDayStoreCoverage(storeId, date, storeShifts, monthlyRules, weeklyRules) {
+        if (!Array.isArray(storeShifts) || !Array.isArray(monthlyRules) || !Array.isArray(weeklyRules)) {
+          throw new Error('必要人数確認の入力形式が正しくありません。');
+        }
+        const parsedShifts = storeShifts.map((shift) => {
+          const start = parseShiftMinutes(shift.startTime);
+          const rawEnd = parseShiftMinutes(shift.endTime);
+          if (rawEnd === start) throw new Error('シフト時間の前後関係が正しくありません。');
+          const end = rawEnd < start ? rawEnd + 1440 : rawEnd;
+          return { start, end };
+        });
+
+        const hasMonthlyForStoreMonth = monthlyRules.some((r) => r && r.storeId === storeId);
+        let activeRules = [];
+        if (hasMonthlyForStoreMonth) {
+          activeRules = monthlyRules.filter((r) => r && r.storeId === storeId && r.shiftDate === date);
+        } else {
+          const [y, m, d] = date.split('-').map(Number);
+          const utcWeekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+          activeRules = weeklyRules.filter((r) => r && r.storeId === storeId && r.weekday === utcWeekday);
+        }
+
+        if (activeRules.length === 0) {
+          return { hasRules: false, rules: [], segments: [], shortageCount: 0, excessCount: 0 };
+        }
+
+        const parsedRules = activeRules.map((rule) => {
+          const start = parseShiftMinutes(rule.startTime);
+          const end = parseShiftMinutes(rule.endTime);
+          if (end <= start) throw new Error('必要人数ルールの時刻前後関係が正しくありません。');
+          return { start, end, requiredCount: Number(rule.requiredCount) };
+        });
+
+        const pointsSet = new Set();
+        parsedRules.forEach((r) => {
+          pointsSet.add(r.start);
+          pointsSet.add(r.end);
+        });
+        parsedShifts.forEach((s) => {
+          pointsSet.add(s.start);
+          pointsSet.add(s.end);
+        });
+        const points = Array.from(pointsSet).sort((a, b) => a - b);
+
+        const segments = [];
+        let shortageCount = 0;
+        let excessCount = 0;
+        for (let i = 0; i < points.length - 1; i += 1) {
+          const segStart = points[i];
+          const segEnd = points[i + 1];
+          const matchingRules = parsedRules.filter((r) => r.start < segEnd && r.end > segStart);
+          if (matchingRules.length === 0) continue;
+          const requiredCount = matchingRules.reduce((max, r) => Math.max(max, r.requiredCount), 0);
+          const assignedCount = parsedShifts.filter((s) => s.start < segEnd && s.end > segStart).length;
+          let state = 'satisfied';
+          if (assignedCount < requiredCount) {
+            state = 'shortage';
+            shortageCount += 1;
+          } else if (assignedCount > requiredCount) {
+            state = 'excess';
+            excessCount += 1;
+          }
+          segments.push({ startMinute: segStart, endMinute: segEnd, requiredCount, assignedCount, state });
+        }
+
+        return { hasRules: true, rules: parsedRules, segments, shortageCount, excessCount };
+      }
+
+      function buildConfirmedShiftsModel(params) {
+        const {
+          month,
+          stores,
+          shiftsByStore,
+          staffByStore,
+          monthlyRulesByStore,
+          weeklyRulesByStore,
+          storeScope,
+          selectedStaffIds,
+        } = params;
+        const dates = monthDates(month);
+        const palette = assignStoreThemePalette(stores);
+        const visibleStores = storeScope === 'all'
+          ? stores.slice()
+          : stores.filter((s) => s.storeId === storeScope);
+
+        // Build cross-store conflict lookup for each date + staffId across ALL active stores
+        const crossStoreByDateStaff = new Map();
+        for (const store of stores) {
+          const storeShifts = shiftsByStore.get(store.storeId) || [];
+          for (const shift of storeShifts) {
+            const startMin = parseShiftMinutes(shift.startTime);
+            const rawEnd = parseShiftMinutes(shift.endTime);
+            if (rawEnd === startMin) throw new Error('シフト時間の前後関係が正しくありません。');
+            const endMin = rawEnd < startMin ? rawEnd + 1440 : rawEnd;
+            const key = `${shift.date}|${shift.staffId}`;
+            const list = crossStoreByDateStaff.get(key) || [];
+            list.push({
+              storeId: store.storeId,
+              shiftId: shift.shiftId,
+              startMin,
+              endMin,
+            });
+            crossStoreByDateStaff.set(key, list);
+          }
+        }
+
+        const conflictByShiftKey = new Map();
+        for (const [key, list] of crossStoreByDateStaff.entries()) {
+          if (list.length < 2) continue;
+          const distinctStores = new Set(list.map((item) => item.storeId));
+          if (distinctStores.size < 2) continue;
+          let hasOverlap = false;
+          for (let i = 0; i < list.length; i += 1) {
+            for (let j = i + 1; j < list.length; j += 1) {
+              if (list[i].startMin < list[j].endMin && list[j].startMin < list[i].endMin) {
+                hasOverlap = true;
+                break;
+              }
+            }
+            if (hasOverlap) break;
+          }
+          const kind = hasOverlap ? 'overlap' : 'multi_store';
+          for (const item of list) {
+            conflictByShiftKey.set(`${item.storeId}|${item.shiftId}`, kind);
+          }
+        }
+
+        const hasStaffFilter = Boolean(
+          selectedStaffIds && typeof selectedStaffIds.has === 'function' && selectedStaffIds.size > 0
+        );
+        const dayEntriesMap = new Map();
+        for (const dayInfo of dates) {
+          dayEntriesMap.set(dayInfo.date, {
+            ...dayInfo,
+            stores: [],
+          });
+        }
+
+        const storeSummaries = [];
+        for (const store of visibleStores) {
+          const allStoreShifts = shiftsByStore.get(store.storeId) || [];
+          const monthlyRules = monthlyRulesByStore.get(store.storeId) || [];
+          const weeklyRules = weeklyRulesByStore.get(store.storeId) || [];
+          const filteredStoreShifts = hasStaffFilter
+            ? allStoreShifts.filter((s) => selectedStaffIds.has(s.staffId))
+            : allStoreShifts;
+
+          let totalMinutes = 0;
+          const activeDates = new Set();
+          let shortageDays = 0;
+          let anyRulesForStore = monthlyRules.length > 0 || weeklyRules.length > 0;
+
+          for (const dayInfo of dates) {
+            const rawDayShifts = allStoreShifts.filter((s) => s.date === dayInfo.date);
+            const previousDay = new Date(`${dayInfo.date}T00:00:00Z`);
+            previousDay.setUTCDate(previousDay.getUTCDate() - 1);
+            const previousDate = previousDay.toISOString().slice(0, 10);
+            // The after-midnight part of the previous day's overnight shifts covers this day.
+            const carriedShifts = allStoreShifts
+              .filter((s) => s.date === previousDate && s.endTime < s.startTime && s.endTime !== '00:00')
+              .map((s) => ({ ...s, startTime: '00:00' }));
+            const coverage = evaluateDayStoreCoverage(
+              store.storeId,
+              dayInfo.date,
+              [...rawDayShifts, ...carriedShifts],
+              monthlyRules,
+              weeklyRules
+            );
+            if (coverage.hasRules) anyRulesForStore = true;
+            if (coverage.shortageCount > 0) shortageDays += 1;
+
+            const dayShifts = filteredStoreShifts
+              .filter((s) => s.date === dayInfo.date)
+              .map((s) => {
+                const startMin = parseShiftMinutes(s.startTime);
+                const rawEnd = parseShiftMinutes(s.endTime);
+                const endMin = rawEnd < startMin ? rawEnd + 1440 : rawEnd;
+                const minutes = endMin - startMin;
+                totalMinutes += minutes;
+                activeDates.add(dayInfo.date);
+                return {
+                  ...s,
+                  startMinute: startMin,
+                  endMinute: endMin,
+                  minutes,
+                  conflictKind: conflictByShiftKey.get(`${store.storeId}|${s.shiftId}`) || null,
+                };
+              })
+              .sort((a, b) => a.startMinute - b.startMinute || a.staffName.localeCompare(b.staffName, 'ja'));
+
+            const dayEntry = dayEntriesMap.get(dayInfo.date);
+            dayEntry.stores.push({
+              storeId: store.storeId,
+              storeName: store.name,
+              theme: palette.get(store.storeId),
+              shifts: dayShifts,
+              allShiftCount: rawDayShifts.length,
+              coverage,
+              rules: coverage.rules,
+            });
+          }
+
+          storeSummaries.push({
+            storeId: store.storeId,
+            storeName: store.name,
+            theme: palette.get(store.storeId),
+            shiftCount: filteredStoreShifts.length,
+            totalMinutes,
+            activeDays: activeDates.size,
+            shortageDays,
+            hasRules: anyRulesForStore,
+          });
+        }
+
+        // Collect all unique staff across visible stores (memberships + shift holders)
+        const staffMap = new Map();
+        for (const store of visibleStores) {
+          for (const member of (staffByStore.get(store.storeId) || [])) {
+            if (!staffMap.has(member.staffId)) {
+              staffMap.set(member.staffId, { staffId: member.staffId, name: member.name });
+            }
+          }
+          for (const shift of (shiftsByStore.get(store.storeId) || [])) {
+            if (!staffMap.has(shift.staffId)) {
+              staffMap.set(shift.staffId, { staffId: shift.staffId, name: shift.staffName });
+            }
+          }
+        }
+        const allStaff = Array.from(staffMap.values()).sort((a, b) =>
+          a.name.localeCompare(b.name, 'ja') || a.staffId.localeCompare(b.staffId)
+        );
+
+        return {
+          month,
+          dates,
+          stores,
+          visibleStores,
+          palette,
+          dayEntriesMap,
+          storeSummaries,
+          allStaff,
+          selectedStaffIds: hasStaffFilter ? selectedStaffIds : null,
+        };
+      }
+
+      function buildCalendarWeeks(month, dayEntriesMap) {
+        const dates = monthDates(month);
+        const leadingPadding = dates[0].weekdayIndex;
+        const cells = [];
+        for (let i = 0; i < leadingPadding; i += 1) {
+          cells.push({ isPadding: true });
+        }
+        for (const dayInfo of dates) {
+          const entry = dayEntriesMap.get(dayInfo.date) || { ...dayInfo, stores: [] };
+          cells.push({ isPadding: false, ...entry });
+        }
+        while (cells.length % 7 !== 0) {
+          cells.push({ isPadding: true });
+        }
+        const weeks = [];
+        for (let i = 0; i < cells.length; i += 7) {
+          weeks.push(cells.slice(i, i + 7));
+        }
+        return weeks;
+      }
+
+      function computeTimelineBounds(dayStoreEntries) {
+        let minMinute = 360; // 06:00
+        let maxMinute = 1380; // 23:00
+        for (const entry of (Array.isArray(dayStoreEntries) ? dayStoreEntries : [])) {
+          for (const shift of (entry.shifts || [])) {
+            const s = parseShiftMinutes(shift.startTime);
+            const rawEnd = parseShiftMinutes(shift.endTime);
+            const e = rawEnd < s ? rawEnd + 1440 : rawEnd;
+            if (s < minMinute) minMinute = Math.floor(s / 60) * 60;
+            if (e > maxMinute) maxMinute = Math.min(1440, Math.ceil(e / 60) * 60);
+          }
+          for (const rule of (entry.rules || [])) {
+            const s = typeof rule.start === 'number' ? rule.start : parseShiftMinutes(rule.startTime);
+            const e = typeof rule.end === 'number' ? rule.end : parseShiftMinutes(rule.endTime);
+            if (s < minMinute) minMinute = Math.floor(s / 60) * 60;
+            if (e > maxMinute) maxMinute = Math.min(1440, Math.ceil(e / 60) * 60);
+          }
+        }
+        return { startMinute: Math.max(0, minMinute), endMinute: Math.min(1440, maxMinute) };
+      }
+
+      function buildMultiStoreStaffMatrix(model) {
+        const activeStaff = model.selectedStaffIds
+          ? model.allStaff.filter((s) => model.selectedStaffIds.has(s.staffId))
+          : model.allStaff;
+        const rows = activeStaff.map((person) => {
+          let totalShifts = 0;
+          let totalMinutes = 0;
+          const workedDates = new Set();
+          const cells = model.dates.map((dayInfo) => {
+            const dayEntry = model.dayEntriesMap.get(dayInfo.date);
+            const cellShifts = [];
+            for (const storeEntry of (dayEntry?.stores || [])) {
+              for (const shift of storeEntry.shifts) {
+                if (shift.staffId === person.staffId) {
+                  totalShifts += 1;
+                  totalMinutes += shift.minutes;
+                  workedDates.add(dayInfo.date);
+                  cellShifts.push({
+                    ...shift,
+                    storeName: storeEntry.storeName,
+                    theme: storeEntry.theme,
+                  });
+                }
+              }
+            }
+            return { date: dayInfo.date, shifts: cellShifts };
+          });
+          return {
+            staffId: person.staffId,
+            name: person.name,
+            totalShifts,
+            totalMinutes,
+            activeDays: workedDates.size,
+            cells,
+          };
+        });
+
+        const dailyTotals = model.dates.map((dayInfo) => {
+          const dayEntry = model.dayEntriesMap.get(dayInfo.date);
+          let shiftCount = 0;
+          for (const storeEntry of (dayEntry?.stores || [])) {
+            shiftCount += storeEntry.shifts.length;
+          }
+          return { date: dayInfo.date, shiftCount };
+        });
+
+        return { dates: model.dates, rows, dailyTotals };
+      }
+
+      function tokyoTodayIso() {
+        const parts = Object.fromEntries(
+          new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Tokyo',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          })
+            .formatToParts(new Date())
+            .map((part) => [part.type, part.value])
+        );
+        return `${parts.year}-${parts.month}-${parts.day}`;
+      }
+
+      function formatMinutesLabel(totalMinutes) {
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = totalMinutes % 60;
+        return mins === 0 ? `${hours}時間` : `${hours}時間${mins}分`;
+      }
+
+      function minuteToHHMM(minute) {
+        return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+      }
+
+      function formatShortageTooltip(coverage) {
+        if (!coverage || !coverage.hasRules || !Array.isArray(coverage.segments)) return '';
+        const shortages = coverage.segments.filter((seg) => seg && seg.state === 'shortage');
+        if (shortages.length === 0) return '';
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const fmt = (m) => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
+        const details = shortages.map(
+          (seg) => `${fmt(seg.startMinute)}-${fmt(seg.endMinute)} (配置${seg.assignedCount}/必要${seg.requiredCount}名)`
+        );
+        return `注意: ${details.join(', ')}`;
+      }
+
+      function csrfTokenFromCookie() {
+        const cookie = document.cookie
+          .split(';')
+          .map((item) => item.trim())
+          .find((item) => item.startsWith('pallog_csrf='));
+        return cookie ? decodeURIComponent(cookie.slice('pallog_csrf='.length)) : '';
+      }
+
+      function showStatus(message, isError = false) {
+        const el = $('#page-status');
+        el.textContent = message;
+        el.classList.toggle('error', isError);
+      }
+
+      async function apiJson(url, options = {}) {
+        const response = await fetch(url, { credentials: 'same-origin', ...options });
+        if (!response.ok) {
+          let detail = `HTTP ${response.status}`;
+          try {
+            const payload = await response.json();
+            if (payload && typeof payload.message === 'string' && payload.message) {
+              detail = payload.message;
+            }
+          } catch (_) {
+            // Keep HTTP status detail
+          }
+          throw new Error(detail);
+        }
+        return response.json();
+      }
+
+      const todayIso = tokyoTodayIso();
+      const state = {
+        stores: [],
+        storeScope: 'all',
+        month: todayIso.slice(0, 7),
+        selectedDate: todayIso,
+        viewMode: 'split-calendar',
+        selectedStaffIds: new Set(),
+        requestSeq: 0,
+        rawData: null,
+        model: null,
+      };
+
+      const monthInput = $('#target-month');
+      const timelineDateInput = $('#timeline-date');
+      monthInput.value = state.month;
+      timelineDateInput.value = state.selectedDate;
+
+      function ensureValidSelectedDateForMonth(month) {
+        if (state.selectedDate.startsWith(`${month}-`)) {
+          timelineDateInput.value = state.selectedDate;
+          return;
+        }
+        if (todayIso.startsWith(`${month}-`)) {
+          state.selectedDate = todayIso;
+        } else {
+          state.selectedDate = `${month}-01`;
+        }
+        timelineDateInput.value = state.selectedDate;
+      }
+
+      function renderStoreQuickTabs() {
+        const container = $('#store-quick-tabs');
+        const palette = assignStoreThemePalette(state.stores);
+        const buttons = [];
+        if (state.stores.length > 1) {
+          const allBtn = document.createElement('button');
+          allBtn.type = 'button';
+          allBtn.className = 'store-tab-btn';
+          allBtn.dataset.storeScope = 'all';
+          allBtn.setAttribute('aria-pressed', String(state.storeScope === 'all'));
+          allBtn.textContent = `🏢 全店舗同時（${state.stores.length}店舗）`;
+          allBtn.addEventListener('click', () => {
+            state.storeScope = 'all';
+            rebuildAndRender();
+          });
+          buttons.push(allBtn);
+        }
+        for (const store of state.stores) {
+          const theme = palette.get(store.storeId);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'store-tab-btn';
+          btn.dataset.storeScope = store.storeId;
+          btn.setAttribute('aria-pressed', String(state.storeScope === store.storeId));
+          const dot = document.createElement('span');
+          dot.className = 'store-dot';
+          dot.style.background = theme.dot;
+          const label = document.createElement('span');
+          label.textContent = store.name;
+          btn.append(dot, label);
+          btn.addEventListener('click', () => {
+            state.storeScope = store.storeId;
+            rebuildAndRender();
+          });
+          buttons.push(btn);
+        }
+        container.replaceChildren(...buttons);
+      }
+
+      function syncViewModeButtons() {
+        document.querySelectorAll('[data-view-mode]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.viewMode === state.viewMode));
+        });
+      }
+
+      function renderStaffFilterBar(model) {
+        const list = $('#staff-filter-list');
+        const summary = $('#staff-filter-summary');
+        const total = model.allStaff.length;
+        const activeCount = state.selectedStaffIds.size;
+        summary.textContent = activeCount === 0
+          ? `表示スタッフ: 全員 (${total}人)`
+          : `表示スタッフ: ${activeCount} / ${total}人 絞り込み中`;
+
+        const chips = model.allStaff.map((person) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'staff-filter-chip';
+          btn.setAttribute('aria-pressed', String(state.selectedStaffIds.has(person.staffId)));
+          btn.textContent = person.name;
+          btn.addEventListener('click', () => {
+            if (state.selectedStaffIds.has(person.staffId)) {
+              state.selectedStaffIds.delete(person.staffId);
+            } else {
+              state.selectedStaffIds.add(person.staffId);
+            }
+            rebuildAndRender();
+          });
+          return btn;
+        });
+        list.replaceChildren(...chips);
+      }
+
+      function renderSummaryCards(model) {
+        const container = $('#store-summary-cards');
+        const cards = model.storeSummaries.map((sum) => {
+          const card = document.createElement('article');
+          card.className = 'summary-card';
+          card.style.borderLeftColor = sum.theme.dot;
+
+          const head = document.createElement('div');
+          head.className = 'summary-card-head';
+          const title = document.createElement('div');
+          title.className = 'summary-card-title';
+          const dot = document.createElement('span');
+          dot.className = 'store-dot';
+          dot.style.background = sum.theme.dot;
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = sum.storeName;
+          title.append(dot, nameSpan);
+
+          const statusPill = document.createElement('span');
+          if (!sum.hasRules) {
+            statusPill.className = 'muted-pill';
+            statusPill.textContent = '必要人数ルール未設定';
+          } else if (sum.shortageDays > 0) {
+            statusPill.className = 'shortage-pill';
+            statusPill.textContent = `⚠️ 不足あり (${sum.shortageDays}日)`;
+          } else {
+            statusPill.className = 'ok-pill';
+            statusPill.textContent = '✓ 必要人数充足';
+          }
+          head.append(title, statusPill);
+
+          const metrics = document.createElement('div');
+          metrics.className = 'summary-metrics';
+          const m1 = document.createElement('span');
+          m1.textContent = `延べ配置: ${sum.shiftCount}件`;
+          const m2 = document.createElement('span');
+          m2.textContent = `稼働日: ${sum.activeDays}日`;
+          const m3 = document.createElement('span');
+          m3.textContent = `総時間: ${formatMinutesLabel(sum.totalMinutes)}`;
+          metrics.append(m1, m2, m3);
+
+          const actions = document.createElement('div');
+          actions.className = 'summary-actions';
+
+          const editLink = document.createElement('a');
+          editLink.className = 'button secondary small';
+          editLink.href = `/admin?store=${encodeURIComponent(sum.storeId)}&month=${encodeURIComponent(model.month)}`;
+          editLink.textContent = '✏️ シフト作成で編集';
+
+          const csvLink = document.createElement('a');
+          csvLink.className = 'button secondary small';
+          csvLink.href = `/api/admin/stores/${encodeURIComponent(sum.storeId)}/exports/confirmed-shifts.csv?month=${encodeURIComponent(model.month)}`;
+          csvLink.textContent = '📥 CSV出力';
+
+          const syncBtn = document.createElement('button');
+          syncBtn.type = 'button';
+          syncBtn.className = 'button secondary small';
+          syncBtn.textContent = '📅 Google同期';
+          syncBtn.addEventListener('click', async () => {
+            const csrf = csrfTokenFromCookie();
+            if (!csrf) {
+              showStatus('CSRFトークンが見つかりません。再ログインしてください。', true);
+              return;
+            }
+            syncBtn.disabled = true;
+            syncBtn.textContent = '同期中…';
+            try {
+              const res = await apiJson(
+                `/api/admin/stores/${encodeURIComponent(sum.storeId)}/calendar/sync/${encodeURIComponent(model.month)}`,
+                { method: 'POST', headers: { 'x-csrf-token': csrf } }
+              );
+              const syncedCount = typeof res?.syncedCount === 'number' ? `${res.syncedCount}件` : '完了';
+              showStatus(`${sum.storeName} (${model.month}) のGoogleカレンダー同期が完了しました（${syncedCount}）。`);
+            } catch (err) {
+              showStatus(`${sum.storeName} のGoogleカレンダー同期に失敗しました: ${err.message}`, true);
+            } finally {
+              syncBtn.disabled = false;
+              syncBtn.textContent = '📅 Google同期';
+            }
+          });
+
+          actions.append(editLink, csvLink, syncBtn);
+          card.append(head, metrics, actions);
+          return card;
+        });
+        container.replaceChildren(...cards);
+      }
+
+      function createShiftBadgeElement(shift) {
+        const li = document.createElement('li');
+        li.className = 'cal-shift-item';
+        const time = document.createElement('span');
+        time.className = 'cal-shift-time';
+        time.textContent = `${shift.startTime}-${shift.endTime}`;
+        const name = document.createElement('span');
+        name.textContent = shift.staffName;
+        li.append(time, name);
+        if (shift.conflictKind === 'overlap') {
+          const badge = document.createElement('span');
+          badge.className = 'conflict-pill overlap';
+          badge.title = '同日他店舗と時間帯が重複しています';
+          badge.textContent = '⚠️重複';
+          li.append(badge);
+        } else if (shift.conflictKind === 'multi_store') {
+          const badge = document.createElement('span');
+          badge.className = 'conflict-pill multi';
+          badge.title = '同日に他店舗でも勤務があります';
+          badge.textContent = '🔄掛け持ち';
+          li.append(badge);
+        }
+        return li;
+      }
+
+      function createCalendarTableElement(model, singleStoreId = null) {
+        const weeks = buildCalendarWeeks(model.month, model.dayEntriesMap);
+        const scrollBox = document.createElement('div');
+        scrollBox.className = 'scroll-x-box';
+        const table = document.createElement('table');
+        table.className = 'calendar-table';
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        weekdays.forEach((label, idx) => {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.textContent = label;
+          if (idx === 0) th.className = 'sun';
+          if (idx === 6) th.className = 'sat';
+          headRow.append(th);
+        });
+        thead.append(headRow);
+
+        const tbody = document.createElement('tbody');
+        for (const week of weeks) {
+          const tr = document.createElement('tr');
+          for (const cell of week) {
+            const td = document.createElement('td');
+            if (cell.isPadding) {
+              td.className = 'padding-cell';
+              tr.append(td);
+              continue;
+            }
+            td.className = 'day-cell';
+            td.dataset.shiftDate = cell.date;
+            if (cell.date === state.selectedDate) td.classList.add('selected-day');
+            if (cell.date === todayIso) td.classList.add('today-cell');
+
+            const head = document.createElement('div');
+            head.className = 'cal-day-head';
+            const num = document.createElement('span');
+            num.className = 'day-num-badge';
+            if (cell.weekdayIndex === 0) num.classList.add('sun');
+            if (cell.weekdayIndex === 6) num.classList.add('sat');
+            num.textContent = `${cell.day}日`;
+            head.append(num);
+            td.append(head);
+
+            const storeEntries = singleStoreId
+              ? cell.stores.filter((s) => s.storeId === singleStoreId)
+              : cell.stores;
+
+            for (const storeEntry of storeEntries) {
+              const block = document.createElement('div');
+              block.className = 'cal-store-block';
+              block.style.background = storeEntry.theme.soft;
+              block.style.borderColor = storeEntry.theme.border;
+
+              const sHead = document.createElement('div');
+              sHead.className = 'cal-store-head';
+              const sTitle = document.createElement('span');
+              sTitle.style.color = storeEntry.theme.accent;
+              sTitle.textContent = singleStoreId
+                ? `${storeEntry.shifts.length}名`
+                : `${storeEntry.storeName} (${storeEntry.shifts.length}名)`;
+              sHead.append(sTitle);
+              if (storeEntry.coverage.hasRules && storeEntry.coverage.shortageCount > 0) {
+                const warn = document.createElement('span');
+                const tooltip = formatShortageTooltip(storeEntry.coverage);
+                warn.className = 'cal-warn-pill';
+                warn.textContent = '注意';
+                warn.title = tooltip;
+                warn.setAttribute('aria-label', tooltip);
+                sHead.append(warn);
+              }
+              block.append(sHead);
+
+              if (storeEntry.shifts.length > 0) {
+                const ul = document.createElement('ul');
+                ul.className = 'cal-shift-list';
+                for (const shift of storeEntry.shifts) {
+                  ul.append(createShiftBadgeElement(shift));
+                }
+                block.append(ul);
+              } else {
+                const empty = document.createElement('span');
+                empty.className = 'caption';
+                empty.style.fontSize = '.7rem';
+                empty.textContent = '配置なし';
+                block.append(empty);
+              }
+              td.append(block);
+            }
+
+            td.addEventListener('click', () => {
+              state.selectedDate = cell.date;
+              timelineDateInput.value = cell.date;
+              renderCalendarView(model);
+              renderDayTimeline(model);
+            });
+            tr.append(td);
+          }
+          tbody.append(tr);
+        }
+
+        table.append(thead, tbody);
+        scrollBox.append(table);
+        return scrollBox;
+      }
+
+      function renderStaffMatrix(model) {
+        const matrix = buildMultiStoreStaffMatrix(model);
+        const scrollBox = document.createElement('div');
+        scrollBox.className = 'scroll-x-box';
+        const table = document.createElement('table');
+        table.className = 'matrix-table';
+
+        const thead = document.createElement('thead');
+        const headRow = document.createElement('tr');
+        const staffHead = document.createElement('th');
+        staffHead.className = 'staff-col';
+        staffHead.scope = 'col';
+        staffHead.textContent = 'スタッフ / 月計';
+        headRow.append(staffHead);
+
+        for (const dayInfo of matrix.dates) {
+          const th = document.createElement('th');
+          th.scope = 'col';
+          th.dataset.shiftDate = dayInfo.date;
+          if (dayInfo.date === state.selectedDate) th.classList.add('selected-day');
+          th.textContent = `${dayInfo.day}(${dayInfo.weekdayLabel})`;
+          th.style.cursor = 'pointer';
+          th.addEventListener('click', () => {
+            state.selectedDate = dayInfo.date;
+            timelineDateInput.value = dayInfo.date;
+            renderCalendarView(model);
+            renderDayTimeline(model);
+          });
+          headRow.append(th);
+        }
+        thead.append(headRow);
+
+        const tbody = document.createElement('tbody');
+        // Daily total row
+        const sumRow = document.createElement('tr');
+        const sumHead = document.createElement('th');
+        sumHead.className = 'staff-col';
+        sumHead.scope = 'row';
+        sumHead.textContent = '日別配置数';
+        sumRow.append(sumHead);
+        for (const total of matrix.dailyTotals) {
+          const td = document.createElement('td');
+          if (total.date === state.selectedDate) td.classList.add('selected-day');
+          td.style.fontWeight = '750';
+          td.textContent = total.shiftCount > 0 ? `${total.shiftCount}件` : '—';
+          sumRow.append(td);
+        }
+        tbody.append(sumRow);
+
+        if (matrix.rows.length === 0) {
+          const emptyRow = document.createElement('tr');
+          const emptyTd = document.createElement('td');
+          emptyTd.colSpan = matrix.dates.length + 1;
+          emptyTd.textContent = '該当するスタッフがいません。';
+          emptyRow.append(emptyTd);
+          tbody.append(emptyRow);
+        } else {
+          for (const row of matrix.rows) {
+            const tr = document.createElement('tr');
+            const nameTh = document.createElement('th');
+            nameTh.className = 'staff-col';
+            nameTh.scope = 'row';
+            const nameStrong = document.createElement('div');
+            nameStrong.textContent = row.name;
+            const statSmall = document.createElement('div');
+            statSmall.className = 'caption';
+            statSmall.style.fontSize = '.72rem';
+            statSmall.textContent = `${row.activeDays}日 · ${formatMinutesLabel(row.totalMinutes)}`;
+            nameTh.append(nameStrong, statSmall);
+            tr.append(nameTh);
+
+            for (const cell of row.cells) {
+              const td = document.createElement('td');
+              if (cell.date === state.selectedDate) td.classList.add('selected-day');
+              if (cell.shifts.length === 0) {
+                td.textContent = '—';
+                td.style.color = '#9aa39a';
+              } else {
+                for (const shift of cell.shifts) {
+                  const chip = document.createElement('div');
+                  chip.className = 'matrix-shift-chip';
+                  chip.style.background = shift.theme.soft;
+                  chip.style.borderColor = shift.theme.border;
+                  chip.style.color = shift.theme.accent;
+                  const sLabel = document.createElement('span');
+                  sLabel.textContent = shift.storeName;
+                  const tLabel = document.createElement('span');
+                  tLabel.textContent = `${shift.startTime}-${shift.endTime}`;
+                  chip.append(sLabel, tLabel);
+                  if (shift.conflictKind) {
+                    const badge = document.createElement('span');
+                    badge.className = `conflict-pill ${shift.conflictKind === 'overlap' ? 'overlap' : 'multi'}`;
+                    badge.textContent = shift.conflictKind === 'overlap' ? '⚠️重複' : '🔄掛け持ち';
+                    chip.append(badge);
+                  }
+                  td.append(chip);
+                }
+              }
+              tr.append(td);
+            }
+            tbody.append(tr);
+          }
+        }
+
+        table.append(thead, tbody);
+        scrollBox.append(table);
+        return scrollBox;
+      }
+
+      function renderCalendarView(model) {
+        const container = $('#calendar-container');
+        if (state.viewMode === 'split-calendar') {
+          const grid = document.createElement('div');
+          grid.className = 'split-calendars-grid';
+          for (const store of model.visibleStores) {
+            const card = document.createElement('div');
+            card.className = 'split-calendar-card';
+            const title = document.createElement('h3');
+            title.style.margin = '0 0 8px';
+            title.style.fontSize = '1rem';
+            title.textContent = store.name;
+            card.append(title, createCalendarTableElement(model, store.storeId));
+            grid.append(card);
+          }
+          container.replaceChildren(grid);
+        } else if (state.viewMode === 'staff-matrix') {
+          container.replaceChildren(renderStaffMatrix(model));
+        } else {
+          container.replaceChildren(createCalendarTableElement(model, null));
+        }
+      }
+
+      function renderDayTimeline(model) {
+        const dayEntry = model.dayEntriesMap.get(state.selectedDate);
+        const subtitle = $('#day-timeline-subtitle');
+        const mobileCards = $('#mobile-day-cards');
+        const timelineContainer = $('#timeline-container');
+
+        if (!dayEntry) {
+          subtitle.textContent = `${state.selectedDate} は対象月の範囲外です。`;
+          mobileCards.replaceChildren();
+          timelineContainer.replaceChildren();
+          return;
+        }
+
+        subtitle.textContent = `${dayEntry.date}（${dayEntry.weekdayLabel}曜日）の店舗別・時間帯別配置`;
+
+        // Mobile day cards
+        const mCards = dayEntry.stores.map((storeEntry) => {
+          const card = document.createElement('div');
+          card.className = 'mobile-store-card';
+          card.style.borderLeftColor = storeEntry.theme.dot;
+          const head = document.createElement('div');
+          head.className = 'timeline-store-head';
+          const title = document.createElement('strong');
+          title.textContent = `${storeEntry.storeName}（${storeEntry.shifts.length}名）`;
+          head.append(title);
+          if (storeEntry.coverage.hasRules && storeEntry.coverage.shortageCount > 0) {
+            const pill = document.createElement('span');
+            pill.className = 'shortage-pill';
+            pill.textContent = '⚠️ 人員不足あり';
+            head.append(pill);
+          }
+          card.append(head);
+
+          if (storeEntry.shifts.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'caption';
+            empty.textContent = '確定シフトはありません。';
+            card.append(empty);
+          } else {
+            const ul = document.createElement('ul');
+            ul.className = 'mobile-shift-list';
+            for (const shift of storeEntry.shifts) {
+              const li = document.createElement('li');
+              li.className = 'mobile-shift-row';
+              const left = document.createElement('span');
+              left.textContent = shift.staffName;
+              const right = document.createElement('span');
+              right.className = 'cal-shift-time';
+              right.textContent = `${shift.startTime}〜${shift.endTime}`;
+              li.append(left, right);
+              ul.append(li);
+            }
+            card.append(ul);
+          }
+          return card;
+        });
+        mobileCards.replaceChildren(...mCards);
+
+        // Timeline tracks across visible stores
+        const bounds = computeTimelineBounds(dayEntry.stores);
+        const spanMinutes = Math.max(60, bounds.endMinute - bounds.startMinute);
+        const toPercent = (minute) =>
+          Math.max(0, Math.min(100, ((minute - bounds.startMinute) / spanMinutes) * 100));
+
+        const boxes = dayEntry.stores.map((storeEntry) => {
+          const box = document.createElement('div');
+          box.className = 'timeline-store-box';
+
+          const head = document.createElement('div');
+          head.className = 'timeline-store-head';
+          const storeTitle = document.createElement('strong');
+          storeTitle.style.color = storeEntry.theme.accent;
+          storeTitle.textContent = `${storeEntry.storeName}（配置: ${storeEntry.shifts.length}名）`;
+          head.append(storeTitle);
+
+          const statusBadge = document.createElement('span');
+          if (!storeEntry.coverage.hasRules) {
+            statusBadge.className = 'muted-pill';
+            statusBadge.textContent = '必要人数ルール未設定';
+          } else if (storeEntry.coverage.shortageCount > 0) {
+            statusBadge.className = 'shortage-pill';
+            statusBadge.textContent = `⚠️ 不足 ${storeEntry.coverage.shortageCount}区間`;
+          } else {
+            statusBadge.className = 'ok-pill';
+            statusBadge.textContent = '✓ 必要人数充足';
+          }
+          head.append(statusBadge);
+          box.append(head);
+
+          const scrollBox = document.createElement('div');
+          scrollBox.className = 'scroll-x-box';
+          scrollBox.style.padding = '8px';
+
+          const area = document.createElement('div');
+          area.className = 'timeline-track-area';
+
+          // Time scale axis
+          const axisRow = document.createElement('div');
+          axisRow.className = 'timeline-row';
+          const axisSpacer = document.createElement('div');
+          axisSpacer.className = 'timeline-row-label';
+          axisSpacer.textContent = '時刻';
+          const axis = document.createElement('div');
+          axis.className = 'timeline-axis';
+          for (let m = bounds.startMinute; m <= bounds.endMinute; m += 120) {
+            const tick = document.createElement('span');
+            tick.className = 'timeline-tick';
+            tick.style.left = `${toPercent(m)}%`;
+            tick.textContent = minuteToHHMM(m);
+            axis.append(tick);
+          }
+          axisRow.append(axisSpacer, axis);
+          area.append(axisRow);
+
+          // Coverage segments row (when rules exist)
+          if (storeEntry.coverage.hasRules) {
+            const covRow = document.createElement('div');
+            covRow.className = 'timeline-row';
+            const covLabel = document.createElement('div');
+            covLabel.className = 'timeline-row-label';
+            covLabel.textContent = '充足状況';
+            const covTrack = document.createElement('div');
+            covTrack.className = 'timeline-track';
+            for (const seg of storeEntry.coverage.segments) {
+              const segEl = document.createElement('div');
+              segEl.className = `timeline-cov-seg ${seg.state}`;
+              const left = toPercent(seg.startMinute);
+              const width = Math.max(0.5, toPercent(seg.endMinute) - left);
+              segEl.style.left = `${left}%`;
+              segEl.style.width = `${width}%`;
+              segEl.title = `${minuteToHHMM(seg.startMinute)}-${minuteToHHMM(seg.endMinute)} 配置${seg.assignedCount}/必要${seg.requiredCount}`;
+              segEl.textContent = `${seg.assignedCount}/${seg.requiredCount}`;
+              covTrack.append(segEl);
+            }
+            covRow.append(covLabel, covTrack);
+            area.append(covRow);
+          }
+
+          if (storeEntry.shifts.length === 0) {
+            const emptyMsg = document.createElement('p');
+            emptyMsg.className = 'caption';
+            emptyMsg.textContent = 'この日の確定シフトはありません。';
+            area.append(emptyMsg);
+          } else {
+            for (const shift of storeEntry.shifts) {
+              const row = document.createElement('div');
+              row.className = 'timeline-row';
+              const label = document.createElement('div');
+              label.className = 'timeline-row-label';
+              label.textContent = shift.staffName;
+              const track = document.createElement('div');
+              track.className = 'timeline-track';
+              const bar = document.createElement('div');
+              bar.className = 'timeline-bar';
+              bar.style.background = storeEntry.theme.soft;
+              bar.style.borderColor = storeEntry.theme.accent;
+              bar.style.color = storeEntry.theme.accent;
+              const left = toPercent(shift.startMinute);
+              const width = Math.max(2, toPercent(shift.endMinute) - left);
+              bar.style.left = `${left}%`;
+              bar.style.width = `${width}%`;
+              const suffix = shift.conflictKind === 'overlap'
+                ? ' ⚠️重複'
+                : (shift.conflictKind === 'multi_store' ? ' 🔄掛け持ち' : '');
+              bar.textContent = `${shift.startTime}〜${shift.endTime}${suffix}`;
+              track.append(bar);
+              row.append(label, track);
+              area.append(row);
+            }
+          }
+
+          scrollBox.append(area);
+          box.append(scrollBox);
+          return box;
+        });
+
+        timelineContainer.replaceChildren(...boxes);
+      }
+
+      function rebuildAndRender() {
+        if (!state.rawData) return;
+        const model = buildConfirmedShiftsModel({
+          month: state.month,
+          stores: state.stores,
+          shiftsByStore: state.rawData.shiftsByStore,
+          staffByStore: state.rawData.staffByStore,
+          monthlyRulesByStore: state.rawData.monthlyRulesByStore,
+          weeklyRulesByStore: state.rawData.weeklyRulesByStore,
+          storeScope: state.storeScope,
+          selectedStaffIds: state.selectedStaffIds,
+        });
+        state.model = model;
+        renderStoreQuickTabs();
+        syncViewModeButtons();
+        renderStaffFilterBar(model);
+        renderSummaryCards(model);
+        renderCalendarView(model);
+        renderDayTimeline(model);
+
+        const totalShifts = model.storeSummaries.reduce((acc, s) => acc + s.shiftCount, 0);
+        showStatus(`${model.month} の確定シフトを表示中（${model.visibleStores.length}店舗・計${totalShifts}件）`);
+      }
+
+      async function loadMonthData() {
+        const seq = ++state.requestSeq;
+        if (!state.stores.length) return;
+        ensureValidSelectedDateForMonth(state.month);
+        showStatus(`${state.month} の全店舗確定シフトを読み込み中…`);
+        try {
+          const perStoreResults = await Promise.all(
+            state.stores.map(async (store) => {
+              const encStore = encodeURIComponent(store.storeId);
+              const encMonth = encodeURIComponent(state.month);
+              const [shifts, staff, monthlyRules, weeklyRules] = await Promise.all([
+                apiJson(`/api/stores/${encStore}/shifts?month=${encMonth}`),
+                apiJson(`/api/stores/${encStore}/shift-staff`),
+                apiJson(`/api/admin/stores/${encStore}/headcount-months/${encMonth}`),
+                apiJson(`/api/admin/stores/${encStore}/headcount-rules`),
+              ]);
+              if (!Array.isArray(shifts) || !Array.isArray(staff) || !Array.isArray(monthlyRules) || !Array.isArray(weeklyRules)) {
+                throw new Error(`${store.name} のAPI応答形式が正しくありません。`);
+              }
+              return { storeId: store.storeId, shifts, staff, monthlyRules, weeklyRules };
+            })
+          );
+          if (seq !== state.requestSeq) return;
+
+          const shiftsByStore = new Map();
+          const staffByStore = new Map();
+          const monthlyRulesByStore = new Map();
+          const weeklyRulesByStore = new Map();
+          for (const item of perStoreResults) {
+            shiftsByStore.set(item.storeId, item.shifts);
+            staffByStore.set(item.storeId, item.staff);
+            monthlyRulesByStore.set(item.storeId, item.monthlyRules);
+            weeklyRulesByStore.set(item.storeId, item.weeklyRules);
+          }
+
+          state.rawData = { shiftsByStore, staffByStore, monthlyRulesByStore, weeklyRulesByStore };
+          rebuildAndRender();
+        } catch (err) {
+          if (seq !== state.requestSeq) return;
+          state.rawData = null;
+          state.model = null;
+          $('#store-summary-cards').replaceChildren();
+          $('#calendar-container').replaceChildren();
+          $('#timeline-container').replaceChildren();
+          $('#mobile-day-cards').replaceChildren();
+          showStatus(`確定シフトを読み込めませんでした: ${err.message}`, true);
+        }
+      }
+
+      async function init() {
+        try {
+          const stores = await apiJson('/api/stores');
+          if (!Array.isArray(stores)) throw new Error('店舗一覧の形式が正しくありません。');
+          state.stores = stores.filter((s) => s && s.status === 'active');
+          if (state.stores.length === 0) {
+            showStatus('有効な店舗がありません。全社設定から店舗を登録してください。', true);
+            renderStoreQuickTabs();
+            return;
+          }
+          state.storeScope = state.stores.length > 1 ? 'all' : state.stores[0].storeId;
+          renderStoreQuickTabs();
+          await loadMonthData();
+        } catch (err) {
+          showStatus(`初期化に失敗しました: ${err.message}`, true);
+        }
+      }
+
+      monthInput.addEventListener('change', () => {
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(monthInput.value)) {
+          state.month = monthInput.value;
+          void loadMonthData();
+        }
+      });
+      $('#prev-month').addEventListener('click', () => {
+        state.month = shiftMonthKey(state.month, -1);
+        monthInput.value = state.month;
+        void loadMonthData();
+      });
+      $('#next-month').addEventListener('click', () => {
+        state.month = shiftMonthKey(state.month, 1);
+        monthInput.value = state.month;
+        void loadMonthData();
+      });
+      $('#jump-today').addEventListener('click', () => {
+        const targetMonth = todayIso.slice(0, 7);
+        state.selectedDate = todayIso;
+        timelineDateInput.value = todayIso;
+        if (state.month !== targetMonth) {
+          state.month = targetMonth;
+          monthInput.value = targetMonth;
+          void loadMonthData();
+        } else if (state.model) {
+          renderCalendarView(state.model);
+          renderDayTimeline(state.model);
+        }
+      });
+      $('#refresh').addEventListener('click', () => {
+        void loadMonthData();
+      });
+
+      document.querySelectorAll('[data-view-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.viewMode = btn.dataset.viewMode;
+          syncViewModeButtons();
+          if (state.model) renderCalendarView(state.model);
+        });
+      });
+
+      $('#staff-filter-all').addEventListener('click', () => {
+        state.selectedStaffIds.clear();
+        rebuildAndRender();
+      });
+
+      $('#print-shifts-btn').addEventListener('click', () => {
+        window.print();
+      });
+
+      timelineDateInput.addEventListener('change', () => {
+        const nextDate = timelineDateInput.value;
+        if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(nextDate)) return;
+        state.selectedDate = nextDate;
+        const nextMonth = nextDate.slice(0, 7);
+        if (nextMonth !== state.month) {
+          state.month = nextMonth;
+          monthInput.value = nextMonth;
+          void loadMonthData();
+        } else if (state.model) {
+          renderCalendarView(state.model);
+          renderDayTimeline(state.model);
+        }
+      });
+
+      function stepDay(delta) {
+        const dates = monthDates(state.month);
+        const idx = dates.findIndex((d) => d.date === state.selectedDate);
+        if (idx >= 0 && idx + delta >= 0 && idx + delta < dates.length) {
+          state.selectedDate = dates[idx + delta].date;
+          timelineDateInput.value = state.selectedDate;
+          if (state.model) {
+            renderCalendarView(state.model);
+            renderDayTimeline(state.model);
+          }
+        }
+      }
+
+      $('#timeline-prev-day').addEventListener('click', () => stepDay(-1));
+      $('#timeline-next-day').addEventListener('click', () => stepDay(1));
+
+      void init();
+    })();
+  </script>
+  <script src="/admin-shell.js" defer></script>
+</body>
+</html>

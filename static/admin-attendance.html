@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | 店舗別勤怠一覧</title>
+  <style>
+    :root { color-scheme:light; --ink:#263128; --muted:#69756b; --line:#e0e6dc; --surface:#fff; --canvas:#f4f6ef; --accent:#4f7545; --accent-soft:#eaf1e5; --warning:#fff7df; --warning-line:#f0dfaa; --danger:#a53636; --radius:16px; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.5; }
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    a { color:var(--accent); font-weight:650; }
+    .shell { max-width:1080px; margin:0 auto; padding:0 20px 42px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:22px 0 16px; }
+    h1 { margin:0; font-size:1.32rem; }
+    nav { display:flex; flex-wrap:wrap; align-items:center; gap:13px; }
+    h2 { margin:0 0 4px; font-size:1.08rem; }
+    h3 { margin:0; font-size:1rem; }
+    .notice { padding:11px 14px; margin:0 0 16px; border:1px solid var(--warning-line); border-radius:12px; background:var(--warning); color:#564719; font-size:.88rem; }
+    .filters,.staff-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 2px 9px rgb(34 50 32 / 4%); }
+    .filters { display:grid; grid-template-columns:minmax(160px,1fr) minmax(150px,.8fr) minmax(180px,1fr) auto; align-items:end; gap:12px; padding:15px; }
+    label { display:grid; gap:6px; color:var(--muted); font-size:.83rem; font-weight:650; }
+    input,select { width:100%; min-width:0; padding:10px 11px; color:var(--ink); background:#fff; border:1px solid #cfd8cb; border-radius:9px; }
+    input:focus,select:focus,button:focus-visible,a:focus-visible,summary:focus-visible { outline:3px solid #a8c696; outline-offset:2px; }
+    .button { min-height:42px; padding:9px 15px; border:0; border-radius:9px; background:var(--accent); color:#fff; font-weight:700; }
+    .button.secondary { border:1px solid var(--line); background:#fff; color:var(--ink); }
+    .button:disabled { cursor:wait; opacity:.55; }
+    .filter-button { min-width:124px; }
+    .help,.status { color:var(--muted); font-size:.88rem; }
+    .help { margin:12px 2px; }
+    .status { min-height:1.5em; margin:12px 2px; }
+    .status.error { color:var(--danger); }
+    .staff-list { display:grid; gap:12px; margin:14px 0 0; padding:0; list-style:none; }
+    .staff-card { padding:15px; }
+    .staff-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+    .staff-meta,.day-meta { color:var(--muted); font-size:.82rem; overflow-wrap:anywhere; }
+    .staff-summary { margin:6px 0 11px; color:var(--muted); font-size:.88rem; }
+    .day-sections { display:grid; gap:8px; }
+    details.day-group { border:1px solid var(--line); border-radius:10px; background:#fff; }
+    details.day-group > summary { padding:10px 12px; color:var(--accent); font-weight:700; cursor:pointer; }
+    .day-list { display:grid; gap:7px; margin:0; padding:0 10px 10px; list-style:none; }
+    .day-calendar { display:grid; width:100%; max-width:960px; gap:6px; margin:0 auto 10px; }
+    .calendar-weekdays,.calendar-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+    .calendar-weekday { padding:2px; color:var(--ink); text-align:center; font-size:.9rem; font-weight:750; }
+    .calendar-cell { display:grid; min-width:0; min-height:52px; align-content:center; justify-items:center; gap:3px; padding:5px 2px; border:1px solid var(--line); border-radius:8px; background:#f7f9f5; color:var(--ink); text-align:center; }
+    button.calendar-cell { font:inherit; }
+    button.calendar-cell.is-unrecorded { border-color:var(--warning-line); background:var(--warning); }
+    button.calendar-cell:hover { border-color:var(--accent); }
+    .calendar-cell time { font-size:1.1rem; font-weight:750; line-height:1.1; }
+    .calendar-state { color:#493816; font-size:.9rem; font-weight:700; line-height:1.1; white-space:nowrap; }
+    .calendar-cell.is-unrecorded .calendar-state { color:#624414; }
+    .calendar-spacer { min-height:52px; visibility:hidden; }
+    .day-item { display:grid; grid-template-columns:minmax(105px,.4fr) minmax(0,1fr); gap:9px; padding:9px 10px; border:1px solid #edf0e9; border-radius:8px; }
+    .day-item time { font-weight:700; }
+    .day-details { display:grid; gap:3px; min-width:0; }
+    .day-main { overflow-wrap:anywhere; }
+    .day-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:7px; }
+    .day-actions .button { min-height:36px; padding:6px 11px; font-size:.88rem; }
+    .correction { margin-top:7px; padding:10px; border:1px solid var(--line); border-radius:9px; background:#fbfcf9; }
+    .correction summary { color:var(--accent); font-weight:700; cursor:pointer; }
+    .correction-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:10px; }
+    .correction-form .reason-field,.correction-form .form-actions { grid-column:1/-1; }
+    .correction-form .button { justify-self:start; }
+    .break-interval-form { display:grid; gap:9px; margin-top:12px; padding:11px; border:1px solid var(--line); border-radius:9px; background:#fff; }
+    .break-interval-rows { display:grid; gap:8px; }
+    .break-interval-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; align-items:end; padding:9px; border:1px solid var(--line); border-radius:8px; }
+    .break-interval-note { margin:0; color:var(--muted); font-size:.84rem; }
+    .break-interval-form .reason-field,.break-interval-form .form-actions { grid-column:1/-1; }
+    .break-interval-form .button { justify-self:start; }
+    .audit-list { display:grid; gap:7px; margin:9px 0 0; padding:0; list-style:none; }
+    .audit-entry { padding:9px; border:1px solid var(--line); border-radius:8px; background:#fff; overflow-wrap:anywhere; }
+    .audit-entry strong,.audit-entry span { display:block; }
+    .audit-detail { color:var(--muted); font-size:.83rem; }
+    dialog { width:min(520px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); padding:18px; color:var(--ink); border:1px solid var(--line); border-radius:16px; box-shadow:0 18px 60px rgb(20 34 20 / 24%); }
+    dialog::backdrop { background:rgb(24 35 25 / 44%); }
+    dialog h2 { margin:0 0 4px; }
+    .proxy-context { margin:0 0 12px; color:var(--muted); font-size:.9rem; }
+    .proxy-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+    .proxy-form .reason-field,.proxy-form .time-help,.proxy-form .proxy-status,.proxy-form .form-actions { grid-column:1/-1; }
+    .time-help { margin:0; color:var(--muted); font-size:.82rem; }
+    .proxy-status { min-height:1.4em; margin:0; color:var(--danger); font-size:.88rem; }
+    .form-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .empty { padding:25px 16px; text-align:center; color:var(--muted); border:1px dashed #cfd8cb; border-radius:12px; background:#fff; }
+    @media(max-width:800px) { .filters { grid-template-columns:1fr 1fr; } .filter-button { grid-column:1/-1; width:100%; } }
+    @media(max-width:600px) { .shell { padding:0 12px 30px; } header { align-items:flex-start; flex-direction:column; padding-top:17px; } .filters { grid-template-columns:1fr; padding:12px; } .filter-button { grid-column:auto; } .staff-card { padding:13px 11px; } .day-item { grid-template-columns:1fr; gap:2px; } .day-calendar { margin-right:6px; margin-left:6px; } .calendar-weekdays,.calendar-days { gap:3px; } .calendar-weekday { font-size:.86rem; } .calendar-cell { min-height:56px; padding:3px 0; } .calendar-cell time { font-size:1.05rem; } .calendar-state { font-size:.78rem; } .calendar-spacer { min-height:56px; } .break-interval-row { grid-template-columns:1fr; } }
+  </style>
+  <link rel="stylesheet" href="/admin-shell.css">
+</head>
+<body>
+  <div class="shell app-shell admin-shell">
+    <header class="app-header">
+      <h1>PalLog 管理者 <span class="page-name">勤怠</span></h1>
+      <nav class="user-badge" aria-label="管理者メニュー">
+        <a href="/">スタッフ画面を見る</a>
+        <a href="/admin/help">ヘルプ・運用手順</a>
+        <details class="admin-tools-menu">
+          <summary>管理ツール</summary>
+          <div class="admin-tools-list">
+            <a href="/admin/migration">データ移行</a>
+            <a href="/admin/settings">全社設定</a>
+            <a href="/admin/settings/staff">スタッフ設定</a>
+            <a href="/admin/audit">操作履歴</a>
+          </div>
+        </details>
+        <button class="button secondary" type="button" data-admin-logout>ログアウト</button>
+      </nav>
+    </header>
+    <nav class="tab-bar top-bar admin-tabs" aria-label="管理者の主な画面">
+      <a href="/admin/shifts" class="confirmed-shift-link" data-admin-tab="confirmed-shifts"><span class="tab-icon" aria-hidden="true">👁️</span>確定シフト</a>
+      <a href="/admin" data-admin-tab="shift"><span class="tab-icon" aria-hidden="true">✏️</span>シフト作成</a>
+      <a href="/admin/attendance" data-admin-tab="attendance" aria-current="page"><span class="tab-icon" aria-hidden="true">⏱️</span>勤怠</a>
+      <a href="/admin/settings/staff" data-admin-tab="staff"><span class="tab-icon" aria-hidden="true">👥</span>スタッフ</a>
+      <a href="/admin/payroll" data-admin-tab="payroll"><span class="tab-icon" aria-hidden="true">💴</span>給与</a>
+    </nav>
+    <p class="notice" hidden>開発中の画面です。業務機能の移植と確認が終わるまでは、実運用へ公開しないでください。</p>
+
+    <section class="filters" aria-label="勤怠の表示条件">
+      <label for="store-select">店舗
+        <select id="store-select" required><option value="">店舗を読み込み中…</option></select>
+      </label>
+      <label for="target-month">対象月
+        <input id="target-month" type="month" required>
+      </label>
+      <label for="staff-select">スタッフ
+        <select id="staff-select"><option value="">全スタッフ</option></select>
+      </label>
+      <button id="refresh" class="button filter-button" type="button">勤怠を表示</button>
+    </section>
+    <p class="help">「勤怠記録なし」は打刻データがない日を示します。シフト予定や欠勤の判定ではありません。</p>
+    <p id="attendance-status" class="status" role="status" aria-live="polite">店舗と月を選択してください。</p>
+    <ul id="staff-list" class="staff-list" aria-live="polite" aria-busy="false">
+      <li class="empty">店舗と月を選択してください。</li>
+    </ul>
+    <dialog id="proxy-dialog" aria-labelledby="proxy-title">
+      <h2 id="proxy-title">勤怠を代理作成</h2>
+      <p id="proxy-context" class="proxy-context"></p>
+      <form id="proxy-form" class="proxy-form">
+        <label for="proxy-clock-in">出勤時刻
+          <input id="proxy-clock-in" type="time" required>
+        </label>
+        <label for="proxy-clock-out">退勤時刻（任意）
+          <input id="proxy-clock-out" type="time">
+        </label>
+        <label for="proxy-break">休憩（分・任意）
+          <input id="proxy-break" type="number" min="0" max="1440" step="1">
+        </label>
+        <label for="proxy-overtime">残業上書き（分・任意）
+          <input id="proxy-overtime" type="number" min="0" max="1440" step="0.01">
+        </label>
+        <p class="time-help">退勤が出勤より早い時刻の場合は翌日の退勤として扱います。</p>
+        <label class="reason-field" for="proxy-reason">代理入力の理由（必須）
+          <input id="proxy-reason" type="text" required maxlength="500" autocomplete="off">
+        </label>
+        <p id="proxy-status" class="proxy-status" role="status" aria-live="polite"></p>
+        <div class="form-actions">
+          <button id="proxy-submit" class="button" type="submit">代理勤怠を保存</button>
+          <button id="proxy-cancel" class="button secondary" type="button">キャンセル</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+  <script>
+    (() => {
+      const $ = (selector) => document.querySelector(selector);
+      const storeSelect = $('#store-select');
+      const monthInput = $('#target-month');
+      const staffSelect = $('#staff-select');
+      const list = $('#staff-list');
+      const status = $('#attendance-status');
+      const proxyDialog = $('#proxy-dialog');
+      const proxyForm = $('#proxy-form');
+      const proxyStatus = $('#proxy-status');
+      const proxySubmit = $('#proxy-submit');
+      let requestId = 0;
+
+      function monthKey(date = new Date()) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function showStatus(message, error = false) {
+        status.textContent = message;
+        status.classList.toggle('error', error);
+      }
+
+      function showEmpty(message, error = false) {
+        const item = document.createElement('li');
+        item.className = 'empty';
+        item.textContent = message;
+        if (error) item.setAttribute('role', 'alert');
+        list.replaceChildren(item);
+      }
+
+      async function api(url, options = {}) {
+        const method = (options.method || 'GET').toUpperCase();
+        const headers = { ...(options.body ? { 'content-type': 'application/json' } : {}), ...options.headers };
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (csrf) headers['x-csrf-token'] = decodeURIComponent(csrf);
+        }
+        const response = await fetch(url, { ...options, credentials: 'same-origin', headers });
+        if (response.status === 401) { window.location.assign('/login'); throw new Error('ログインしてください。'); }
+        if (!response.ok) {
+          const responseText = (await response.text()).trim();
+          let message = responseText;
+          try { const body = JSON.parse(responseText); if (typeof body.error === 'string') message = body.error; } catch (_) {}
+          const error = new Error(message || `通信エラー (${response.status})`);
+          error.status = response.status;
+          throw error;
+        }
+        if (response.status === 204) return null;
+        return response.json();
+      }
+
+      function formatCost(value) {
+        return value === null || value === undefined
+          ? '交通費未記録'
+          : `交通費 ${new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 2 }).format(value)}`;
+      }
+
+      function renderDay(day, staffId, staffName) {
+        const item = document.createElement('li');
+        item.className = 'day-item';
+        const date = document.createElement('time');
+        date.dateTime = day.date;
+        date.textContent = day.date;
+        item.append(date);
+        const details = document.createElement('div');
+        details.className = 'day-details';
+        if (day.status === 'unrecorded') {
+          const label = document.createElement('strong');
+          label.textContent = '勤怠記録なし';
+          const create = document.createElement('button');
+          create.className = 'button secondary'; create.type = 'button'; create.textContent = '代理勤怠を作成';
+          create.addEventListener('click', () => openProxyDialog(staffId, staffName, day.date));
+          details.append(label, create);
+        } else {
+          const main = document.createElement('strong');
+          main.className = 'day-main';
+          const clockOut = day.clockOutLocalTime || '退勤未記録';
+          const qr = day.qrUsed ? 'QR打刻' : '通常打刻';
+          main.textContent = `${day.clockInLocalTime || '出勤時刻不明'}〜${clockOut} · ${qr}`;
+          const meta = document.createElement('span');
+          meta.className = 'day-meta';
+          const breakText = day.breakMinutes === null ? '休憩未指定' : `休憩 ${day.breakMinutes}分`;
+          const breakIntervals = Array.isArray(day.breakIntervals) ? day.breakIntervals : [];
+          const breakTimeText = breakIntervals.length
+            ? ` · ${breakIntervals.map((interval) => `${interval.startLocalTime}〜${interval.endLocalTime}`).join('、')}`
+            : (day.breakMinutes === null || day.breakMinutes === undefined ? '' : ' · 開始・終了時刻の記録なし');
+          const overtimeText = day.overtimeMinutesOverride === null ? '残業override未指定' : `残業override ${day.overtimeMinutesOverride}分`;
+          const expenseText = day.otherExpenseAmount === null || day.otherExpenseAmount === undefined
+            ? 'その他費用未登録'
+            : `その他費用 ${new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 }).format(day.otherExpenseAmount)}`;
+          meta.textContent = `${breakText}${breakTimeText} · ${overtimeText} · ${formatCost(day.transportCost)} · ${expenseText}${day.otherExpenseMemo ? ` · 費用メモ ${day.otherExpenseMemo}` : ''}${day.memo ? ` · 勤怠メモ ${day.memo}` : ''}`;
+          details.append(main, meta, adminAttendanceActions(day));
+        }
+        item.append(details);
+        return item;
+      }
+
+      function validateReport(report, storeId, month) {
+        if (!report || report.storeId !== storeId || !report.storeName || report.targetMonth !== month || !Array.isArray(report.staff)) {
+          throw new Error('勤怠一覧の形式が正しくありません。');
+        }
+        for (const person of report.staff) {
+          if (!person.staffId || !person.staffName || !['active', 'inactive'].includes(person.staffStatus) || !Array.isArray(person.days)) {
+            throw new Error('スタッフ勤怠の形式が正しくありません。');
+          }
+          for (const day of person.days) {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(day.date) || !['recorded', 'unrecorded'].includes(day.status)) {
+              throw new Error('日別勤怠の形式が正しくありません。');
+            }
+            if (day.status === 'recorded' && (!Number.isInteger(day.attendanceId) || !day.clockInLocalTime)) {
+              throw new Error('記録済み勤怠の形式が正しくありません。');
+            }
+            if (day.status === 'recorded' && (!Number.isInteger(day.breakRevision) || day.breakRevision < 0 || !Array.isArray(day.breakIntervals) || day.breakIntervals.some((interval) => !Number.isInteger(interval.ordinal) || typeof interval.startLocalTime !== 'string' || typeof interval.endLocalTime !== 'string'))) {
+              throw new Error('休憩時間の形式が正しくありません。');
+            }
+            if (day.otherExpenseAmount !== null && day.otherExpenseAmount !== undefined && (!Number.isSafeInteger(day.otherExpenseAmount) || day.otherExpenseAmount < 0)) {
+              throw new Error('その他費用の形式が正しくありません。');
+            }
+            if (day.otherExpenseMemo !== null && day.otherExpenseMemo !== undefined && (typeof day.otherExpenseMemo !== 'string' || Array.from(day.otherExpenseMemo).length > 500)) {
+              throw new Error('費用メモの形式が正しくありません。');
+            }
+            if (day.overtimeMinutesOverride !== null && day.overtimeMinutesOverride !== undefined && (!Number.isFinite(day.overtimeMinutesOverride) || day.overtimeMinutesOverride < 0)) {
+              throw new Error('残業overrideの形式が正しくありません。');
+            }
+            if (day.status === 'unrecorded' && day.attendanceId !== null) {
+              throw new Error('未記録日の形式が正しくありません。');
+            }
+          }
+        }
+      }
+
+      function updateStaffOptions(staff) {
+        const previous = staffSelect.value;
+        staffSelect.replaceChildren(new Option('全スタッフ', ''));
+        for (const person of staff) {
+          const inactive = person.staffStatus === 'inactive' ? ' · 無効' : '';
+          staffSelect.append(new Option(`${person.staffName}（${person.staffId}${inactive}）`, person.staffId));
+        }
+        if (staff.some((person) => person.staffId === previous)) staffSelect.value = previous;
+      }
+
+      function renderReport(report) {
+        const cards = [];
+        let recordedTotal = 0;
+        let unrecordedTotal = 0;
+        for (const person of report.staff) {
+          const recorded = person.days.filter((day) => day.status === 'recorded');
+          const unrecorded = person.days.filter((day) => day.status === 'unrecorded');
+          recordedTotal += recorded.length;
+          unrecordedTotal += unrecorded.length;
+          const card = document.createElement('li');
+          card.className = 'staff-card';
+          const heading = document.createElement('div');
+          heading.className = 'staff-heading';
+          const identity = document.createElement('div');
+          const name = document.createElement('h3');
+          name.textContent = person.staffName;
+          const meta = document.createElement('span');
+          meta.className = 'staff-meta';
+          meta.textContent = `スタッフID ${person.staffId} · ${person.staffStatus === 'active' ? '有効' : '無効'}`;
+          identity.append(name, meta);
+          heading.append(identity);
+          const summary = document.createElement('p');
+          summary.className = 'staff-summary';
+          summary.textContent = `勤怠記録 ${recorded.length}日 · 記録なし ${unrecorded.length}日`;
+          const groups = document.createElement('div');
+          groups.className = 'day-sections';
+          if (recorded.length) groups.append(dayGroup('勤怠記録あり', recorded, staffSelect.value !== '', person.staffId, person.staffName));
+          if (unrecorded.length) groups.append(unrecordedCalendarGroup(person.days, unrecorded, report.targetMonth, person.staffId, person.staffName));
+          card.append(heading, summary, groups);
+          cards.push(card);
+        }
+        list.replaceChildren(...cards);
+        if (cards.length === 0) {
+          showEmpty('この店舗・月に対象スタッフや勤怠記録はありません。');
+          showStatus(`${report.storeName} · ${report.targetMonth}に対象データはありません。`);
+        } else {
+          showStatus(`${report.storeName} · ${report.targetMonth} · ${cards.length}人 / 記録 ${recordedTotal}日 / 記録なし ${unrecordedTotal}日`);
+        }
+      }
+
+      function dayGroup(title, days, open, staffId, staffName) {
+        const details = document.createElement('details');
+        details.className = 'day-group';
+        details.open = open;
+        const summary = document.createElement('summary');
+        summary.textContent = `${title} · ${days.length}日`;
+        const list = document.createElement('ul');
+        list.className = 'day-list';
+        list.append(...days.map((day) => renderDay(day, staffId, staffName)));
+        details.append(summary, list);
+        return details;
+      }
+
+      function unrecordedCalendarGroup(allDays, unrecordedDays, month, staffId, staffName) {
+        const details = document.createElement('details');
+        details.className = 'day-group';
+        const summary = document.createElement('summary');
+        summary.textContent = `勤怠記録なし（欠勤の判定ではありません） · ${unrecordedDays.length}日`;
+        const [year, monthNumber] = month.split('-').map(Number);
+        const firstWeekday = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
+        const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+        const dayByDate = new Map(allDays.map((day) => [day.date, day]));
+        const unrecordedDateSet = new Set(unrecordedDays.map((day) => day.date));
+        const calendar = document.createElement('div');
+        calendar.className = 'day-calendar';
+        calendar.setAttribute('role', 'group');
+        calendar.setAttribute('aria-label', '勤怠記録なしの日付カレンダー');
+
+        const weekdayRow = document.createElement('div');
+        weekdayRow.className = 'calendar-weekdays';
+        weekdayRow.setAttribute('aria-hidden', 'true');
+        for (const weekday of ['日', '月', '火', '水', '木', '金', '土']) {
+          const label = document.createElement('span');
+          label.className = 'calendar-weekday';
+          label.textContent = weekday;
+          weekdayRow.append(label);
+        }
+
+        const dayGrid = document.createElement('div');
+        dayGrid.className = 'calendar-days';
+        for (let index = 0; index < firstWeekday; index += 1) {
+          const spacer = document.createElement('span');
+          spacer.className = 'calendar-spacer';
+          spacer.setAttribute('aria-hidden', 'true');
+          dayGrid.append(spacer);
+        }
+        for (let dayNumber = 1; dayNumber <= daysInMonth; dayNumber += 1) {
+          const date = `${month}-${String(dayNumber).padStart(2, '0')}`;
+          const day = dayByDate.get(date);
+          if (!day) throw new Error('日別勤怠の形式が正しくありません。');
+          const isUnrecorded = unrecordedDateSet.has(date);
+          const cell = document.createElement(isUnrecorded ? 'button' : 'div');
+          cell.className = `calendar-cell ${isUnrecorded ? 'is-unrecorded' : 'is-recorded'}`;
+          if (isUnrecorded) {
+            cell.type = 'button';
+            cell.setAttribute('aria-label', `${date} 勤怠記録なし。代理勤怠を作成`);
+            cell.addEventListener('click', () => openProxyDialog(staffId, staffName, date));
+          }
+          const time = document.createElement('time');
+          time.dateTime = date;
+          time.textContent = String(dayNumber);
+          const state = document.createElement('span');
+          state.className = 'calendar-state';
+          state.textContent = isUnrecorded ? '未記録' : '記録済';
+          cell.append(time, state);
+          dayGrid.append(cell);
+        }
+        const trailingCells = (7 - ((firstWeekday + daysInMonth) % 7)) % 7;
+        for (let index = 0; index < trailingCells; index += 1) {
+          const spacer = document.createElement('span');
+          spacer.className = 'calendar-spacer';
+          spacer.setAttribute('aria-hidden', 'true');
+          dayGrid.append(spacer);
+        }
+        calendar.append(weekdayRow, dayGrid);
+        details.append(summary, calendar);
+        return details;
+      }
+
+      function openProxyDialog(staffId, staffName, localDate) {
+        proxyForm.reset();
+        proxyDialog.dataset.storeId = storeSelect.value;
+        proxyDialog.dataset.staffId = staffId;
+        proxyDialog.dataset.localDate = localDate;
+        proxyStatus.textContent = '';
+        proxyStatus.classList.remove('error');
+        $('#proxy-context').textContent = `${localDate} · ${staffName}（${staffId}） · ${storeSelect.selectedOptions[0]?.textContent || ''}`;
+        proxyDialog.showModal();
+        $('#proxy-clock-in').focus();
+      }
+
+      proxyForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!proxyForm.reportValidity()) return;
+        proxySubmit.disabled = true;
+        proxyStatus.textContent = '勤怠を保存しています…';
+        proxyStatus.classList.remove('error');
+        try {
+          const result = await api(`/api/admin/stores/${encodeURIComponent(proxyDialog.dataset.storeId)}/attendance`, {
+            method: 'POST',
+            body: JSON.stringify({
+              staffId: proxyDialog.dataset.staffId,
+              localDate: proxyDialog.dataset.localDate,
+              clockInLocalTime: $('#proxy-clock-in').value,
+              clockOutLocalTime: $('#proxy-clock-out').value || null,
+              breakMinutes: $('#proxy-break').value === '' ? null : Number($('#proxy-break').value),
+              overtimeMinutesOverride: $('#proxy-overtime').value === '' ? null : Number($('#proxy-overtime').value),
+              reason: $('#proxy-reason').value.trim(),
+            }),
+          });
+          if (!result || !Number.isInteger(result.attendanceId) || typeof result.created !== 'boolean') {
+            throw new Error('保存結果の形式が正しくありません。');
+          }
+          const localDate = proxyDialog.dataset.localDate;
+          proxyDialog.close();
+          await loadAttendance(false);
+          showStatus(result.created
+            ? `${localDate}の勤怠を代理作成しました。監査履歴へ記録しました。`
+            : `${localDate}は既に勤怠記録があります。既存記録を表示しました。`);
+        } catch (error) {
+          proxyStatus.textContent = `勤怠を作成できませんでした: ${error.message}`;
+          proxyStatus.classList.add('error');
+        } finally { proxySubmit.disabled = false; }
+      });
+      $('#proxy-cancel').addEventListener('click', () => proxyDialog.close());
+
+      function adminAttendanceActions(day) {
+        const section = document.createElement('details');
+        section.className = 'correction';
+        const summary = document.createElement('summary');
+        summary.textContent = '管理者修正・監査履歴';
+        const form = document.createElement('form');
+        form.className = 'correction-form';
+        const recordForm = document.createElement('form');
+        recordForm.className = 'correction-form';
+        const timeField = (label, value, ariaLabel) => {
+          const field = document.createElement('label'); field.textContent = label;
+          const input = document.createElement('input'); input.type = 'time'; input.value = value || '';
+          input.setAttribute('aria-label', ariaLabel); field.append(input); return [field, input];
+        };
+        const [clockInField, clockInInput] = timeField('出勤時刻', day.clockInLocalTime, `${day.date}の出勤時刻`);
+        const [clockOutField, clockOutInput] = timeField('退勤時刻（空欄で退勤未記録）', day.clockOutLocalTime, `${day.date}の退勤時刻`);
+        const memoField = document.createElement('label'); memoField.textContent = '勤怠メモ';
+        const memoInput = document.createElement('textarea'); memoInput.maxLength = 500; memoInput.value = day.memo || '';
+        memoInput.setAttribute('aria-label', `${day.date}の勤怠メモ`); memoField.append(memoInput);
+        const transportField = document.createElement('label'); transportField.textContent = '交通費（円・空欄で解除）';
+        const transportInput = document.createElement('input'); transportInput.type = 'number'; transportInput.min = '0'; transportInput.step = '0.01';
+        transportInput.value = day.transportCost === null ? '' : String(day.transportCost);
+        transportInput.setAttribute('aria-label', `${day.date}の交通費`); transportField.append(transportInput);
+        const recordReasonField = document.createElement('label'); recordReasonField.className = 'reason-field'; recordReasonField.textContent = '時刻・メモ・交通費の修正理由（必須）';
+        const recordReasonInput = document.createElement('input'); recordReasonInput.type = 'text'; recordReasonInput.required = true; recordReasonInput.maxLength = 500;
+        recordReasonInput.autocomplete = 'off'; recordReasonInput.setAttribute('aria-label', `${day.date}の勤怠内容修正理由`); recordReasonField.append(recordReasonInput);
+        const recordActions = document.createElement('div'); recordActions.className = 'form-actions';
+        const recordSave = document.createElement('button'); recordSave.className = 'button secondary'; recordSave.type = 'submit'; recordSave.textContent = '時刻・メモ・交通費を保存'; recordActions.append(recordSave);
+        recordForm.append(clockInField, clockOutField, memoField, transportField, recordReasonField, recordActions);
+        const breakField = document.createElement('label');
+        breakField.textContent = '休憩（分）';
+        const breakInput = document.createElement('input');
+        breakInput.type = 'number'; breakInput.min = '0'; breakInput.max = '1440'; breakInput.step = '1';
+        breakInput.value = day.breakMinutes === null ? '' : String(day.breakMinutes);
+        breakInput.setAttribute('aria-label', `${day.date}の休憩分`);
+        const savedBreakIntervals = Array.isArray(day.breakIntervals) ? day.breakIntervals : [];
+        if (savedBreakIntervals.length) {
+          breakInput.disabled = true;
+          breakInput.title = '開始・終了の記録を編集する場合は、下の休憩時間編集を使ってください。';
+        }
+        breakField.append(breakInput);
+        const overtimeField = document.createElement('label');
+        overtimeField.textContent = '残業上書き（分）';
+        const overtimeInput = document.createElement('input');
+        overtimeInput.type = 'number'; overtimeInput.min = '0'; overtimeInput.max = '1440'; overtimeInput.step = '0.01';
+        overtimeInput.value = day.overtimeMinutesOverride === null ? '' : String(day.overtimeMinutesOverride);
+        overtimeInput.setAttribute('aria-label', `${day.date}の残業上書き分`);
+        overtimeField.append(overtimeInput);
+        const reasonField = document.createElement('label');
+        reasonField.className = 'reason-field'; reasonField.textContent = '修正理由（必須）';
+        const reasonInput = document.createElement('input');
+        reasonInput.type = 'text'; reasonInput.required = true; reasonInput.maxLength = 500;
+        reasonInput.autocomplete = 'off'; reasonInput.setAttribute('aria-label', `${day.date}の修正理由`);
+        reasonField.append(reasonInput);
+        const formActions = document.createElement('div'); formActions.className = 'form-actions';
+        const save = document.createElement('button'); save.className = 'button'; save.type = 'submit'; save.textContent = '修正を保存';
+        formActions.append(save);
+        form.append(breakField, overtimeField, reasonField, formActions);
+        const intervalForm = document.createElement('form');
+        intervalForm.className = 'break-interval-form';
+        const intervalHeading = document.createElement('strong');
+        intervalHeading.textContent = '休憩分数と開始・終了時刻';
+        const intervalBreakField = document.createElement('label');
+        intervalBreakField.textContent = '休憩合計（分）';
+        const intervalBreakInput = document.createElement('input');
+        intervalBreakInput.type = 'number'; intervalBreakInput.min = '0'; intervalBreakInput.max = '1440'; intervalBreakInput.step = '1'; intervalBreakInput.required = true;
+        intervalBreakInput.value = Number.isInteger(day.breakMinutes) ? String(day.breakMinutes) : '';
+        intervalBreakInput.setAttribute('aria-label', `${day.date}の休憩合計分`);
+        intervalBreakField.append(intervalBreakInput);
+        const intervalNote = document.createElement('p');
+        intervalNote.className = 'break-interval-note';
+        intervalNote.textContent = savedBreakIntervals.length
+          ? '時刻付きの休憩を保存済みです。時刻を編集すると、合計分数も自動更新します。'
+          : 'この記録には合計分数だけ保存されています。開始・終了時刻は推測せず、必要な場合だけ入力してください。';
+        const intervalRows = document.createElement('div');
+        intervalRows.className = 'break-interval-rows';
+        function breakLocalMinutes(value) {
+          const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+          if (!match) return null;
+          return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])) / 60000;
+        }
+        function updateBreakTotal() {
+          const rows = [...intervalRows.querySelectorAll('.break-interval-row')];
+          if (!rows.length) return;
+          const durations = rows.map((row) => {
+            const start = breakLocalMinutes(row.querySelector('.break-interval-start').value);
+            const end = breakLocalMinutes(row.querySelector('.break-interval-end').value);
+            return start === null || end === null || end <= start ? null : end - start;
+          });
+          if (durations.every(Number.isInteger)) intervalBreakInput.value = String(durations.reduce((sum, minutes) => sum + minutes, 0));
+        }
+        function addBreakInterval(interval = {}) {
+          const row = document.createElement('div'); row.className = 'break-interval-row';
+          const startField = document.createElement('label'); startField.textContent = '開始';
+          const start = document.createElement('input'); start.type = 'datetime-local'; start.step = '60'; start.className = 'break-interval-start'; start.value = interval.startLocalTime || ''; startField.append(start);
+          const endField = document.createElement('label'); endField.textContent = '終了';
+          const end = document.createElement('input'); end.type = 'datetime-local'; end.step = '60'; end.className = 'break-interval-end'; end.value = interval.endLocalTime || ''; endField.append(end);
+          const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'button secondary'; remove.textContent = '削除'; remove.setAttribute('aria-label', 'この休憩時間を削除');
+          remove.addEventListener('click', () => { row.remove(); updateBreakTotal(); });
+          start.addEventListener('input', updateBreakTotal); end.addEventListener('input', updateBreakTotal);
+          row.append(startField, endField, remove); intervalRows.append(row);
+        }
+        savedBreakIntervals.forEach(addBreakInterval);
+        const addBreak = document.createElement('button'); addBreak.type = 'button'; addBreak.className = 'button secondary'; addBreak.textContent = '休憩時間を追加';
+        addBreak.addEventListener('click', () => addBreakInterval());
+        const intervalReasonField = document.createElement('label'); intervalReasonField.className = 'reason-field'; intervalReasonField.textContent = '休憩修正の理由（必須）';
+        const intervalReason = document.createElement('input'); intervalReason.type = 'text'; intervalReason.required = true; intervalReason.maxLength = 500; intervalReason.autocomplete = 'off'; intervalReason.setAttribute('aria-label', `${day.date}の休憩修正理由`); intervalReasonField.append(intervalReason);
+        const intervalActions = document.createElement('div'); intervalActions.className = 'form-actions';
+        const intervalSave = document.createElement('button'); intervalSave.type = 'submit'; intervalSave.className = 'button'; intervalSave.textContent = '休憩分数と時刻を保存';
+        const intervalReload = document.createElement('button'); intervalReload.type = 'button'; intervalReload.className = 'button secondary'; intervalReload.textContent = '最新を再読み込み'; intervalReload.hidden = true;
+        intervalReload.addEventListener('click', () => loadAttendance(false));
+        intervalActions.append(intervalSave, intervalReload);
+        const intervalStatus = document.createElement('p'); intervalStatus.className = 'status'; intervalStatus.setAttribute('role', 'status'); intervalStatus.setAttribute('aria-live', 'polite');
+        intervalForm.append(intervalHeading, intervalBreakField, intervalNote, intervalRows, addBreak, intervalReasonField, intervalActions, intervalStatus);
+        const auditButton = document.createElement('button');
+        auditButton.className = 'button secondary'; auditButton.type = 'button'; auditButton.textContent = '監査履歴を表示';
+        const auditStatus = document.createElement('p'); auditStatus.className = 'status'; auditStatus.setAttribute('aria-live', 'polite');
+        const auditList = document.createElement('ul'); auditList.className = 'audit-list';
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (!form.reportValidity()) return;
+          save.disabled = true;
+          try {
+            await api(`/api/admin/stores/${encodeURIComponent(storeSelect.value)}/attendance/${day.attendanceId}`, {
+              method: 'PUT',
+              body: JSON.stringify({
+                breakMinutes: breakInput.value === '' ? null : Number(breakInput.value),
+                overtimeMinutesOverride: overtimeInput.value === '' ? null : Number(overtimeInput.value),
+                reason: reasonInput.value.trim(),
+              }),
+            });
+            await loadAttendance(false);
+            showStatus(`${day.date}の勤怠修正を保存しました。`);
+          } catch (error) {
+            showStatus(`勤怠修正を保存できませんでした: ${error.message}`, true);
+          } finally { save.disabled = false; }
+        });
+        intervalForm.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (!intervalForm.reportValidity()) return;
+          const minutes = Number(intervalBreakInput.value);
+          if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) {
+            intervalStatus.textContent = '休憩合計は0〜1440分の整数で入力してください。'; intervalStatus.classList.add('error'); return;
+          }
+          const intervals = [];
+          let total = 0;
+          for (const row of intervalRows.querySelectorAll('.break-interval-row')) {
+            const startLocalTime = row.querySelector('.break-interval-start').value;
+            const endLocalTime = row.querySelector('.break-interval-end').value;
+            const start = breakLocalMinutes(startLocalTime); const end = breakLocalMinutes(endLocalTime);
+            if (!startLocalTime || !endLocalTime || start === null || end === null || end <= start) {
+              intervalStatus.textContent = '休憩の開始・終了時刻を正しく入力してください。'; intervalStatus.classList.add('error'); return;
+            }
+            total += end - start; intervals.push({ startLocalTime, endLocalTime });
+          }
+          intervals.sort((left, right) => left.startLocalTime.localeCompare(right.startLocalTime));
+          if (intervals.length && total !== minutes) {
+            intervalStatus.textContent = '開始・終了時刻の合計と休憩合計分を一致させてください。'; intervalStatus.classList.add('error'); return;
+          }
+          for (let index = 1; index < intervals.length; index += 1) {
+            if (intervals[index].startLocalTime < intervals[index - 1].endLocalTime) {
+              intervalStatus.textContent = '休憩時間が重複しています。時刻を確認してください。'; intervalStatus.classList.add('error'); return;
+            }
+          }
+          intervalSave.disabled = true; intervalReload.hidden = true; intervalStatus.classList.remove('error'); intervalStatus.textContent = '保存中…';
+          try {
+            await api(`/api/admin/stores/${encodeURIComponent(storeSelect.value)}/attendance/${day.attendanceId}/break-intervals`, {
+              method: 'PUT',
+              body: JSON.stringify({
+                expectedBreakRevision: Number.isInteger(day.breakRevision) ? day.breakRevision : 0,
+                breakMinutes: minutes,
+                breakIntervals: intervals,
+                reason: intervalReason.value.trim(),
+              }),
+            });
+            await loadAttendance(false);
+            showStatus(`${day.date}の休憩分数と時刻を保存しました。`);
+          } catch (error) {
+            intervalStatus.textContent = error.status === 409
+              ? '別の画面で勤怠が更新されています。入力内容を確認して最新を再読み込みしてください。'
+              : `休憩を保存できませんでした: ${error.message}`;
+            intervalStatus.classList.add('error'); intervalReload.hidden = error.status !== 409;
+            intervalSave.disabled = false;
+          }
+        });
+        recordForm.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (!recordForm.reportValidity()) return;
+          if (!clockInInput.value) { clockInInput.setCustomValidity('出勤時刻を入力してください。'); clockInInput.reportValidity(); clockInInput.setCustomValidity(''); return; }
+          recordSave.disabled = true;
+          try {
+            await api(`/api/admin/stores/${encodeURIComponent(storeSelect.value)}/attendance/${day.attendanceId}/record`, {
+              method: 'PUT',
+              body: JSON.stringify({
+                clockInLocalTime: clockInInput.value,
+                clockOutLocalTime: clockOutInput.value || null,
+                memo: memoInput.value,
+                transportCost: transportInput.value === '' ? null : Number(transportInput.value),
+                reason: recordReasonInput.value.trim(),
+              }),
+            });
+            await loadAttendance(false);
+            showStatus(`${day.date}の時刻・メモ・交通費を保存しました。`);
+          } catch (error) {
+            showStatus(`勤怠内容を保存できませんでした: ${error.message}`, true);
+          } finally { recordSave.disabled = false; }
+        });
+        auditButton.addEventListener('click', async () => {
+          auditButton.disabled = true; auditStatus.textContent = '監査履歴を読み込み中…'; auditList.replaceChildren();
+          try {
+            const records = await api(`/api/admin/stores/${encodeURIComponent(storeSelect.value)}/attendance/${day.attendanceId}/audit`);
+            if (!Array.isArray(records)) throw new Error('監査履歴の形式が正しくありません。');
+            if (!records.length) { auditStatus.textContent = '監査履歴はありません。'; return; }
+            for (const record of records) {
+              const item = document.createElement('li'); item.className = 'audit-entry';
+              const heading = document.createElement('strong');
+              heading.textContent = `${auditActionLabel(record.action)} · ${record.actorName || record.actorStaffId} · ${record.createdAt}`;
+              const values = document.createElement('span'); values.className = 'audit-detail';
+              values.textContent = formatAuditChange(record);
+              item.append(heading);
+              if (record.reason) {
+                const reason = document.createElement('span'); reason.className = 'audit-detail';
+                reason.textContent = `理由: ${record.reason}`;
+                item.append(reason);
+              }
+              item.append(values); auditList.append(item);
+            }
+            auditStatus.textContent = `${records.length}件の変更履歴`;
+          } catch (error) { auditStatus.textContent = `監査履歴を読み込めませんでした: ${error.message}`; auditStatus.classList.add('error'); }
+          finally { auditButton.disabled = false; }
+        });
+        const actions = document.createElement('div'); actions.className = 'day-actions'; actions.append(auditButton);
+        section.append(summary, recordForm, form, intervalForm, actions, auditStatus, auditList);
+        return section;
+      }
+
+      function formatOverrides(values) {
+        if (values === null) return '未記録';
+        if (!values || typeof values !== 'object') return '値不明';
+        const breakMinutes = values.breakMinutes === null ? '未指定' : `${values.breakMinutes}分`;
+        const overtime = values.overtimeMinutesOverride === null ? '未指定' : `${values.overtimeMinutesOverride}分`;
+        return `休憩 ${breakMinutes}・残業 ${overtime}`;
+      }
+
+      function formatAuditChange(record) {
+        const before = record.before || {};
+        const after = record.after || {};
+        const hasTimes = ['clockInAt', 'clockOutAt'].some((key) => before[key] !== undefined || after[key] !== undefined);
+        if (hasTimes) {
+          const instant = (value) => value === null || value === undefined
+            ? '未記録'
+            : `${new Date(Number(value) * 1000).toISOString().replace('T', ' ').replace('.000Z', '')} UTC`;
+          const changes = [];
+          for (const [key, label] of [['clockInAt', '出勤'], ['clockOutAt', '退勤']]) {
+            if (before[key] !== undefined || after[key] !== undefined) {
+              changes.push(`${label} ${instant(before[key])} → ${instant(after[key])}`);
+            }
+          }
+          if (before.memo !== undefined || after.memo !== undefined) {
+            changes.push(`メモ ${before.memo || '未設定'} → ${after.memo || '未設定'}`);
+          }
+          if (before.transportCost !== undefined || after.transportCost !== undefined) {
+            changes.push(`交通費 ${before.transportCost ?? '未設定'}円 → ${after.transportCost ?? '未設定'}円`);
+          }
+          for (const [key, label] of [['clockInQrUsed', '出勤QR'], ['clockOutQrUsed', '退勤QR']]) {
+            if (before[key] !== undefined || after[key] !== undefined) {
+              changes.push(`${label} ${before[key] ? '利用' : '未利用'} → ${after[key] ? '利用' : '未利用'}`);
+            }
+          }
+          return changes.join(' · ');
+        }
+        if (before.breakMinutes !== undefined || after.breakMinutes !== undefined) {
+          const value = (minutes) => minutes === null || minutes === undefined ? '未設定' : `${minutes}分`;
+          return `休憩 ${value(before.breakMinutes)} → ${value(after.breakMinutes)}`;
+        }
+        if (before.transportCost !== undefined || after.transportCost !== undefined) {
+          const value = (yen) => yen === null || yen === undefined ? '未設定' : `${yen}円`;
+          return `交通費 ${value(before.transportCost)} → ${value(after.transportCost)}`;
+        }
+        if (before.memo !== undefined || after.memo !== undefined) {
+          return `勤怠メモ ${before.memo || '未設定'} → ${after.memo || '未設定'} · 交通費 ${before.transportCost ?? '未設定'} → ${after.transportCost ?? '未設定'}円`;
+        }
+        if (record.before === null) {
+          const after = record.after || {};
+          const clockOut = after.clockOutLocalTime || '退勤未記録';
+          const localDate = after.localDate ? `${after.localDate} ` : '';
+          return `代理作成 ${localDate}${after.clockInLocalTime || '出勤時刻不明'}〜${clockOut} · ${formatOverrides(after)}`;
+        }
+        if (before.amountYen !== undefined || after.amountYen !== undefined) {
+          const amount = (value) => value === null || value === undefined ? '未登録' : new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 }).format(value);
+          return `その他費用 ${amount(record.before?.amountYen)} → ${amount(record.after?.amountYen)}`;
+        }
+        if (before.memo !== undefined || after.memo !== undefined) {
+          return `費用メモ ${record.before?.memo || '未設定'} → ${record.after?.memo || '未設定'}`;
+        }
+        return `変更前 ${formatOverrides(record.before)} → 変更後 ${formatOverrides(record.after)}`;
+      }
+      function auditActionLabel(action) {
+        return ({
+          'attendance.clock_in': '出勤打刻',
+          'attendance.clock_out': '退勤打刻',
+          'attendance.self_missed_clock_in': '打刻忘れの申告',
+          'attendance.self_correct_times': '時刻修正',
+          'attendance.self_correct_break': '休憩修正',
+          'attendance.self_correct_memo': 'メモ修正',
+          'attendance.self_correct_transport_cost': '交通費修正',
+          'attendance.admin_override': '管理者修正',
+          'attendance.admin_correct_record': '管理者による時刻・メモ・交通費修正',
+          'attendance.proxy_create': '代理勤怠作成',
+          'attendance.daily_other_expense.set': '日別費用の登録・修正',
+          'attendance.daily_other_expense.delete': '日別費用の削除',
+          'attendance.daily_other_expense.memo_set': '日別費用メモの修正',
+        })[action] || action || '変更';
+      }
+
+      async function loadAttendance(resetStaff = false) {
+        const storeId = storeSelect.value;
+        const month = monthInput.value;
+        if (!storeId || !/^\d{4}-\d{2}$/.test(month)) {
+          showStatus('店舗と対象月を選択してください。', true);
+          showEmpty('店舗と対象月を選択してください。');
+          return;
+        }
+        if (resetStaff) staffSelect.value = '';
+        const currentRequest = ++requestId;
+        const staffId = staffSelect.value;
+        const query = new URLSearchParams({ month });
+        if (staffId) query.set('staffId', staffId);
+        list.setAttribute('aria-busy', 'true');
+        showEmpty('勤怠を読み込み中…');
+        showStatus('勤怠を読み込み中…');
+        try {
+          const report = await api(`/api/admin/stores/${encodeURIComponent(storeId)}/attendance?${query}`);
+          if (currentRequest !== requestId) return;
+          validateReport(report, storeId, month);
+          if (!staffId) updateStaffOptions(report.staff);
+          renderReport(report);
+        } catch (error) {
+          if (currentRequest !== requestId) return;
+          showEmpty(`勤怠一覧を読み込めませんでした: ${error.message}`, true);
+          showStatus(`勤怠一覧を読み込めませんでした: ${error.message}`, true);
+        } finally {
+          if (currentRequest === requestId) list.setAttribute('aria-busy', 'false');
+        }
+      }
+
+      async function loadStores() {
+        try {
+          const stores = await api('/api/stores');
+          if (!Array.isArray(stores)) throw new Error('店舗一覧の形式が正しくありません。');
+          storeSelect.replaceChildren(new Option(stores.length ? '店舗を選択' : '店舗がありません', ''));
+          for (const store of stores) {
+            const label = store.status === 'inactive' ? `${store.name}（無効）` : store.name;
+            storeSelect.append(new Option(label, store.storeId));
+          }
+          if (stores.length === 1) {
+            storeSelect.value = stores[0].storeId;
+            await loadAttendance(true);
+          } else {
+            showStatus(stores.length ? '店舗と月を選択してください。' : '店舗が登録されていません。', stores.length === 0);
+          }
+        } catch (error) {
+          storeSelect.replaceChildren(new Option('店舗を読み込めません', ''));
+          showEmpty(`店舗一覧を読み込めませんでした: ${error.message}`, true);
+          showStatus(`店舗一覧を読み込めませんでした: ${error.message}`, true);
+        }
+      }
+
+      storeSelect.addEventListener('change', () => loadAttendance(true));
+      monthInput.addEventListener('change', () => loadAttendance(true));
+      $('#refresh').addEventListener('click', () => loadAttendance(false));
+      monthInput.value = monthKey();
+      loadStores();
+    })();
+  </script>
+  <script src="/admin-shell.js" defer></script>
+</body>
+</html>

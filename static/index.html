@@ -1,0 +1,3309 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | シフト</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #263128;
+      --muted: #69756b;
+      --line: #e0e6dc;
+      --surface: #fff;
+      --canvas: #f4f6ef;
+      --accent: #4f7545;
+      --accent-soft: #eaf1e5;
+      --warning: #fff7df;
+      --warning-line: #f0dfaa;
+      --danger: #a53636;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    #staff-select[hidden], #staff-display[hidden] { display: none; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 920px; margin: 0 auto; padding: 0 20px 48px; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 24px 0 18px; }
+    .brand { margin: 0; font-size: 1.35rem; letter-spacing: .02em; }
+    .brand-mark { color: var(--accent); }
+    .page-caption { color: var(--muted); font-size: .9rem; }
+    .notice {
+      padding: 11px 14px;
+      margin: 0 0 16px;
+      border: 1px solid var(--warning-line);
+      border-radius: 12px;
+      background: var(--warning);
+      color: #564719;
+      font-size: .88rem;
+    }
+    .controls, .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 2px 9px rgb(34 50 32 / 4%);
+    }
+    .controls { display: grid; grid-template-columns: minmax(120px, .8fr) minmax(180px, 1.2fr) minmax(150px, .9fr) auto; gap: 12px; align-items: end; padding: 16px; }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: .82rem; font-weight: 650; }
+    input, select, textarea {
+      width: 100%; min-width: 0; padding: 10px 11px;
+      color: var(--ink); background: #fff; border: 1px solid #cfd8cb; border-radius: 9px;
+    }
+    input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid #a8c696; outline-offset: 2px; }
+    .button { border: 0; border-radius: 9px; padding: 10px 16px; background: var(--accent); color: #fff; font-weight: 700; }
+    .button:disabled { cursor: wait; opacity: .55; }
+    .button.secondary { border: 1px solid var(--line); background: #fff; color: var(--ink); }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; margin: 16px 0 12px; padding: 4px; border-bottom: 1px solid var(--line); }
+    .tab { flex: 0 0 auto; padding: 10px 14px; border: 0; border-radius: 10px 10px 0 0; background: transparent; color: var(--muted); font-weight: 700; }
+    .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+    .panel { padding: 20px; }
+    .panel[hidden] { display: none; }
+    .panel h2 { margin: 0 0 4px; font-size: 1.18rem; }
+    .help { margin: 0 0 16px; color: var(--muted); font-size: .9rem; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .toolbar p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .request-list { display: grid; gap: 9px; }
+    .request-row { display: grid; grid-template-columns: 86px minmax(220px, 1fr); gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+    .request-date { color: var(--ink); font-weight: 750; }
+    .request-fields { display: grid; grid-template-columns: 1fr minmax(130px, .85fr); gap: 10px; align-items: end; }
+    .time-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .time-fields label, .note-field { font-size: .74rem; }
+    .request-store-field { display: grid; gap: 4px; font-size: .74rem; }
+    .request-store-field select { width: 100%; min-width: 0; }
+    .request-store-fixed { display: block; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #f8faf6; font-size: .9rem; }
+    .request-row input { padding: 8px; }
+    .request-additional-intervals { grid-column: 1 / -1; display: grid; gap: 8px; }
+    .request-additional-interval { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, .85fr) auto; gap: 10px; align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfa; }
+    .request-interval-actions { grid-column: 1 / -1; justify-self: start; }
+    .bulk-controls { display: grid; grid-template-columns: minmax(120px, .7fr) minmax(120px, .7fr) auto; gap: 10px; align-items: end; margin: 0 0 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+    .bulk-controls label { min-width: 0; }
+    .bulk-controls .help { grid-column: 1 / -1; margin: 0; }
+    .month-preference { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+    .month-preference summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+    .volume-options { display: flex; flex-wrap: wrap; gap: 12px; border: 0; padding: 0; margin: 10px 0; }
+    .volume-options label { display: flex; align-items: center; gap: 6px; }
+    .volume-options input { width: auto; }
+    #passcode-change-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #passcode-change-form #passcode-change-submit,
+    #passcode-change-form #passcode-change-status { grid-column: 1 / -1; }
+    .calendar-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .calendar-table { min-width: 700px; table-layout: fixed; }
+    .calendar-table th, .calendar-table td { width: 14.285%; border: 1px solid var(--line); }
+    .calendar-table th { text-align: center; }
+    .calendar-table td { height: 104px; vertical-align: top; white-space: normal; overflow: hidden; }
+    .calendar-table .calendar-padding { background: #f8faf6; }
+    .calendar-day-number { display: block; color: var(--ink); font-weight: 750; }
+    .calendar-request-list { display: grid; gap: 5px; margin: 6px 0 0; padding-left: 16px; font-size: .75rem; min-width: 0; }
+    .calendar-request-list li { min-width: 0; overflow-wrap: anywhere; }
+    .calendar-request-list span { display: block; color: var(--muted); white-space: normal; overflow-wrap: anywhere; }
+    .calendar-visibility { display: block; color: var(--muted); font-size: .7rem; }
+    .calendar-empty { color: var(--muted); font-size: .76rem; }
+    .view-switch { display: flex; gap: 6px; margin: 0 0 12px; }
+    .view-button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--muted); font-weight: 650; }
+    .view-button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .store-badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: .72rem; font-weight: 700; border: 1px solid transparent; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .request-calendar-cell { cursor: pointer; transition: background .12s; }
+    .request-calendar-cell:hover { background: #f3f7ef; }
+    .request-calendar-pill { margin-top: 4px; padding: 3px 5px; border-radius: 6px; background: var(--accent-soft); color: var(--ink); font-size: .74rem; line-height: 1.3; }
+    .request-calendar-pill strong { display: block; font-weight: 700; }
+    #request-day-editor { width: min(92vw, 420px); padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: #fff; box-shadow: 0 12px 32px rgb(0 0 0 / 15%); }
+    #request-day-editor::backdrop { background: rgb(30 40 30 / 35%); }
+    #request-day-editor h3 { margin: 0 0 12px; font-size: 1.05rem; }
+    .request-editor-fields { display: grid; gap: 10px; }
+    .request-editor-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .request-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .calendar-shift-list { display: grid; gap: 5px; margin: 6px 0 0; padding: 0; list-style: none; white-space: normal; font-size: .72rem; min-width: 0; }
+    .calendar-shift-entry { min-width: 0; max-width: 100%; }
+    .calendar-shift-entry span, .calendar-shift-entry small { display: block; overflow-wrap: anywhere; }
+    .calendar-shift-entry .store-badge, .request-calendar-pill .store-badge { display: block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; word-break: break-word; text-overflow: clip; line-height: 1.3; }
+    .calendar-shift-entry span { color: var(--ink); font-weight: 650; }
+    .calendar-shift-entry small { color: var(--muted); }
+    .calendar-error { color: var(--danger); white-space: normal; }
+    .calendar-table td[data-shift-date] { cursor: pointer; transition: background .12s, box-shadow .12s; }
+    .calendar-table td[data-shift-date]:hover { background: #f3f7ef; }
+    .calendar-table td[data-shift-date]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .calendar-table td.selected-day { background: #eaf3e6; box-shadow: inset 0 0 0 2px var(--accent); }
+    .day-gantt-panel { margin-top: 16px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .day-gantt-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+    .day-gantt-header h3 { margin: 0; font-size: 1rem; color: var(--ink); }
+    .day-gantt-header .help { margin: 0; font-size: .82rem; }
+    .gantt-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 12px; }
+    .gantt-day-block { margin-bottom: 16px; }
+    .gantt-day-block:last-child { margin-bottom: 0; }
+    .gantt-day-title { font-size: .88rem; font-weight: 750; margin: 0 0 6px; color: var(--ink); }
+    .gantt-month-day { --gantt-scale-h: 22px; display: grid; grid-template-columns: 102px minmax(0, 1fr); gap: 8px; align-items: start; }
+    .gantt-month-day .gantt-day-title { position: sticky; left: 0; z-index: 1; margin: calc(var(--gantt-scale-h) + 6px) 0 0; padding: 4px 6px; border-radius: 6px; background: #fff; white-space: nowrap; }
+    .gantt-month-day-content { min-width: 590px; }
+    .gantt-time-scale { position: relative; height: var(--gantt-scale-h, 22px); margin-left: 110px; border-bottom: 1px solid var(--line); font-size: .7rem; color: var(--muted); }
+    .gantt-time-scale span { position: absolute; transform: translateX(-50%); }
+    .gantt-staff-rows { display: grid; gap: 6px; margin-top: 6px; }
+    .gantt-staff-row { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
+    .gantt-staff-name { width: 102px; min-width: 102px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gantt-timeline-track { position: relative; flex: 1; height: 26px; min-width: 480px; background: #f4f6ef; border-radius: 6px; border: 1px solid #dbe2d6; }
+    .gantt-shift-pill { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; padding: 0 6px; display: flex; align-items: center; font-size: .72rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid transparent; }
+    .gantt-empty { padding: 16px; text-align: center; color: var(--muted); font-size: .84rem; margin: 0; }
+    .calendar-sync { margin-top: 18px; padding: 15px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfa; }
+    .calendar-sync h3 { margin: 0 0 4px; font-size: 1rem; }
+    .header-actions, .attendance-actions { display: flex; align-items: center; gap: 14px; }
+    .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+    .status { min-height: 1.5em; margin: 0; color: var(--muted); font-size: .9rem; }
+    .status.error { color: var(--danger); }
+    .list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .list-item { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 13px 14px; border: 1px solid var(--line); border-radius: 11px; }
+    .list-item strong { display: block; }
+    .list-item span { color: var(--muted); font-size: .9rem; }
+    .attendance-history-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .attendance-history-item strong { overflow-wrap: anywhere; }
+    .attendance-history-item span { line-height: 1.45; }
+    .payroll-history-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .payroll-history-item strong { overflow-wrap: anywhere; }
+    .payroll-history-item span { line-height: 1.45; }
+    .payroll-calendar-day-select { display: grid; width: 100%; gap: 2px; padding: 4px 2px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+    .payroll-calendar-day-select[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--accent-soft); }
+    .payroll-calendar-day-select span { display: block; font-size: .62rem; line-height: 1.2; white-space: nowrap; }
+    .payroll-calendar-day-select .payroll-day-total { color: #345d2b; font-weight: 750; }
+    .payroll-calendar-day-select .payroll-day-count { color: var(--muted); }
+    .payroll-calendar-detail { margin-top: 14px; }
+    .payroll-calendar-detail h3 { margin: 0 0 8px; font-size: 1rem; }
+    .attendance-calendar-table { width: 100%; min-width: 0; }
+    .attendance-calendar-table th, .attendance-calendar-table td { padding: 6px 5px; white-space: normal; }
+    .attendance-calendar-table td { height: 104px; }
+    .attendance-calendar-list { display: grid; gap: 4px; margin: 5px 0 0; padding: 0; list-style: none; }
+    .attendance-calendar-entry { padding: 2px; border-radius: 5px; background: var(--accent-soft); overflow-wrap: anywhere; }
+    .attendance-calendar-store { display: block; font-size: .7rem; font-weight: 700; line-height: 1.25; }
+    .attendance-calendar-detail { display: block; color: var(--muted); font-size: .64rem; line-height: 1.3; }
+    .attendance-calendar-source { display: block; color: var(--accent); font-size: .64rem; font-weight: 700; }
+    .attendance-calendar-empty { color: var(--muted); font-size: .65rem; overflow-wrap: anywhere; }
+    .attendance-correction-panel { margin: 0 0 18px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfa; }
+    .attendance-correction-panel h3 { margin: 0 0 4px; font-size: 1rem; }
+    .attendance-correction-panel .help { margin-bottom: 10px; }
+    .attendance-correction-panel .status { grid-column: 1 / -1; }
+    .attendance-time-editor { width: 100%; margin-top: 4px; }
+    .attendance-time-editor summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+    .attendance-time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .attendance-time-editor .button { margin-top: 8px; }
+    .attendance-break-editor { width: 100%; margin-top: 4px; }
+    .attendance-break-editor summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+    .attendance-break-editor form { display: grid; gap: 8px; margin-top: 8px; }
+    .attendance-break-editor input { max-width: 180px; }
+    .attendance-break-intervals { display: grid; gap: 8px; }
+    .attendance-break-interval { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+    .attendance-break-interval label { display: grid; gap: 4px; }
+    .attendance-break-interval input { width: 100%; max-width: none; }
+    .attendance-break-note { color: var(--muted); margin: 0; }
+    .attendance-break-reload { justify-self: start; }
+    @media (max-width: 640px) { .attendance-break-interval { grid-template-columns: 1fr; } }
+    .attendance-memo-editor { width: 100%; margin-top: 4px; }
+    .attendance-memo-editor summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+    .attendance-memo-editor form { display: grid; gap: 8px; margin-top: 8px; }
+    .attendance-memo-editor textarea { min-height: 88px; }
+    .empty { padding: 28px 16px; text-align: center; color: var(--muted); border: 1px dashed #cfd8cb; border-radius: 12px; }
+    .subheading { margin: 24px 0 10px; font-size: 1rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--muted); background: #f8faf6; font-size: .8rem; }
+    tr:last-child td { border-bottom: 0; }
+    .footer-note { margin: 18px 0 0; color: var(--muted); font-size: .78rem; text-align: center; }
+    @media (max-width: 680px) {
+      .shell { padding: 0 12px 30px; }
+      header { padding: 18px 3px 14px; }
+      .page-caption { font-size: .8rem; }
+      .header-actions { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+      .header-actions .page-caption { font-size: .72rem; }
+      .controls { grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; }
+      .controls .button { grid-column: 1 / -1; width: 100%; }
+      .panel { padding: 15px 12px; }
+      .request-row { grid-template-columns: 1fr; gap: 8px; padding: 10px; }
+      .request-date { font-size: .9rem; }
+      .request-fields { grid-template-columns: 1fr; }
+      .request-additional-intervals { grid-column: 1; }
+      .request-additional-interval { grid-template-columns: 1fr; padding: 8px; }
+      .request-interval-actions { grid-column: 1; justify-self: stretch; width: 100%; }
+      .bulk-controls { grid-template-columns: 1fr 1fr; }
+      .bulk-controls .button { grid-column: 1 / -1; width: 100%; }
+      .toolbar { align-items: flex-start; flex-direction: column; }
+      .actions { align-items: flex-start; flex-direction: column; }
+      .actions .button { width: 100%; }
+      .attendance-actions { width: 100%; }
+      .attendance-actions .button { flex: 1; }
+      .tab { padding: 9px 11px; font-size: .88rem; }
+      .view-switch { width: 100%; }
+      .view-button { flex: 1; }
+      .attendance-calendar-table th, .attendance-calendar-table td { padding: 4px 2px; }
+      .attendance-calendar-table td { height: 84px; }
+      .attendance-calendar-day { font-size: .72rem; }
+      .attendance-calendar-entry { padding: 1px; }
+      .attendance-calendar-store, .attendance-calendar-detail, .attendance-calendar-source, .attendance-calendar-empty { font-size: .63rem; }
+      .attendance-time-fields { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 380px) {
+      .controls { grid-template-columns: 1fr; }
+      .controls .button { grid-column: auto; }
+      .bulk-controls { grid-template-columns: 1fr; }
+      .bulk-controls .help { grid-column: auto; }
+      .brand { font-size: 1.15rem; }
+    }
+    .request-calendar-cell.is-selected { outline: 2px solid #2b6cb0; outline-offset: -2px; background: #eef6ff; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <h1 class="brand"><span class="brand-mark">●</span> PalLog</h1>
+      <div class="header-actions">
+        <a class="page-caption" href="/clock">出退勤を打刻 →</a>
+        <a class="page-caption" href="/help">使い方・ヘルプ →</a>
+        <a class="page-caption" href="/admin">管理者シフト画面 →</a>
+        <button id="logout" class="button secondary" type="button">ログアウト</button>
+      </div>
+    </header>
+
+    <p class="notice" hidden>開発中の画面です。業務機能の移植と確認が終わるまでは、実運用へ公開しないでください。</p>
+
+    <section class="controls" aria-label="表示条件">
+      <label for="staff-display" id="staff-control-label">スタッフ
+        <input id="staff-display" autocomplete="off" placeholder="ログイン中のスタッフ" readonly>
+        <select id="staff-select" hidden aria-label="対象スタッフを選択"></select>
+        <input id="staff-id" type="hidden">
+      </label>
+      <label for="store-select">店舗（みんなの予定）
+        <select id="store-select"><option value="">店舗を読み込み中…</option></select>
+      </label>
+      <label for="target-month">対象月
+        <input id="target-month" type="month">
+      </label>
+      <button id="refresh-button" class="button" type="button">表示する</button>
+    </section>
+
+    <section class="panel" id="today-attendance-panel" aria-labelledby="today-attendance-heading" style="margin-top:16px">
+      <div class="toolbar">
+        <div>
+          <h2 id="today-attendance-heading">今日の勤怠</h2>
+          <p class="help">所属店舗ごとの今日の出退勤状態です。打刻後に更新できます。</p>
+        </div>
+        <div class="attendance-actions">
+          <a class="button secondary" href="/clock" style="display:inline-flex;align-items:center;text-decoration:none">出退勤を打刻</a>
+          <button id="refresh-today-attendance" class="button secondary" type="button">更新</button>
+        </div>
+      </div>
+      <ul id="today-attendance-list" class="list" aria-live="polite">
+        <li class="empty">読み込み中…</li>
+      </ul>
+      <p id="today-attendance-status" class="status" role="status" aria-live="polite">読み込み中…</p>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="スタッフメニュー">
+      <button class="tab" id="tab-request" role="tab" aria-controls="panel-request" aria-selected="true" type="button">希望を出す</button>
+      <button class="tab" id="tab-mine" role="tab" aria-controls="panel-mine" aria-selected="false" type="button">自分のシフト</button>
+      <button class="tab" id="tab-attendance" role="tab" aria-controls="panel-attendance" aria-selected="false" type="button">自分の勤怠</button>
+      <button class="tab" id="tab-payroll" role="tab" aria-controls="panel-payroll" aria-selected="false" type="button">給与明細</button>
+      <button class="tab" id="tab-team" role="tab" aria-controls="panel-team" aria-selected="false" type="button">みんなの予定</button>
+      <button class="tab" id="tab-account" role="tab" aria-controls="panel-account" aria-selected="false" type="button">アカウント</button>
+    </nav>
+
+    <main>
+      <section class="panel" id="panel-request" role="tabpanel" aria-labelledby="tab-request">
+        <div class="toolbar">
+          <div>
+            <h2>シフト希望</h2>
+            <p class="help">希望時間・メモは日付ごとに入力します。複数店舗に所属する場合は、日ごとに希望店舗も選べます。</p>
+          </div>
+          <p id="request-count">未読込</p>
+        </div>
+        <div id="staff-store-badges" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 12px;"></div>
+        <div class="bulk-controls" role="group" aria-label="希望時間の一括適用">
+          <label for="bulk-request-start">空欄に適用する開始時刻
+            <select id="bulk-request-start" autocomplete="off"></select>
+          </label>
+          <label for="bulk-request-end">空欄に適用する終了時刻
+            <select id="bulk-request-end" autocomplete="off"></select>
+          </label>
+          <button id="apply-bulk-request-times" class="button secondary" type="button">空欄に一括適用</button>
+          <p class="help">入力済みの時間やメモは上書きしません。適用後、「希望を保存」を押すまで保存されません。</p>
+        </div>
+        <details id="request-month-preference" class="month-preference">
+          <summary>今月の希望量・メッセージ（任意）</summary>
+          <fieldset class="volume-options">
+            <legend>今月の稼働希望</legend>
+            <label><input type="radio" name="request-volume" value="more">多めに入りたい</label>
+            <label><input type="radio" name="request-volume" value="normal" checked>普通</label>
+            <label><input type="radio" name="request-volume" value="less">少なめにしたい</label>
+          </fieldset>
+          <label for="request-month-message">管理者へのメッセージ
+            <textarea id="request-month-message" maxlength="500" rows="2" placeholder="例: テスト期間なので週2日までにしたいです"></textarea>
+          </label>
+        </details>
+        <div class="view-switch request-view-switch" role="group" aria-label="シフト希望の表示形式" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; gap:6px;">
+            <button id="request-view-calendar" class="view-button" type="button" aria-pressed="true">カレンダー</button>
+            <button id="request-view-list" class="view-button" type="button" aria-pressed="false">リスト</button>
+          </div>
+          <div class="actions" style="margin:0; display:flex; align-items:center; gap:8px;">
+            <button id="save-requests-top" class="button" type="button" disabled>希望を保存</button>
+            <p id="request-status-top" class="status" role="status" aria-live="polite" style="margin:0;"></p>
+          </div>
+        </div>
+        <div id="request-calendar-wrap" class="calendar-wrap">
+          <table class="calendar-table" aria-label="自分の希望シフトカレンダー">
+            <thead><tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr></thead>
+            <tbody id="request-calendar-body"><tr><td colspan="7">読み込み中…</td></tr></tbody>
+          </table>
+        </div>
+        <dialog id="request-day-editor" aria-labelledby="request-day-editor-title">
+          <h3 id="request-day-editor-title">希望シフトを入力</h3>
+          <div class="request-editor-fields">
+            <div class="request-editor-times">
+              <label for="editor-req-start">開始時刻
+                <select id="editor-req-start"></select>
+              </label>
+              <label for="editor-req-end">終了時刻
+                <select id="editor-req-end"></select>
+              </label>
+            </div>
+            <label for="editor-req-store">希望店舗
+              <select id="editor-req-store"></select>
+            </label>
+            <div id="editor-req-additional" class="request-editor-fields"></div>
+            <button id="editor-req-add-interval" class="button secondary" type="button">＋ 別店舗・時間帯を追加</button>
+            <label for="editor-req-priority">優先度
+              <select id="editor-req-priority">
+                <option value="normal">通常</option>
+                <option value="must">★ 絶対入りたい</option>
+                <option value="backup">△ 人が足りなければ入れる</option>
+              </select>
+            </label>
+            <label for="editor-req-note">備考・メッセージ
+              <input id="editor-req-note" type="text" maxlength="200" placeholder="例: 15時以降なら入れます">
+            </label>
+          </div>
+          <p id="editor-req-status" class="status" role="status" aria-live="polite"></p>
+          <div class="request-editor-actions">
+            <button id="editor-req-copy" class="button secondary" type="button">この日の希望をコピー</button>
+            <button id="editor-req-paste" class="button secondary" type="button" disabled>コピーした希望を貼り付け</button>
+            <button id="editor-req-clear" class="button secondary" type="button">入力をクリア</button>
+            <button id="editor-req-cancel" class="button secondary" type="button">キャンセル</button>
+            <button id="editor-req-apply" class="button" type="button">反映</button>
+          </div>
+        </dialog>
+        <div id="request-list" class="request-list" hidden></div>
+        <div class="actions">
+          <button id="save-requests" class="button" type="button" disabled>希望を保存</button>
+          <p id="request-status" class="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-mine" role="tabpanel" aria-labelledby="tab-mine" hidden>
+        <h2>自分の確定シフト</h2>
+        <p class="help">自分の確定シフトを店舗横断で表示します。店舗名も確認できます。</p>
+        <div class="view-switch" role="group" aria-label="自分の予定の表示">
+          <button class="view-button" type="button" data-shift-view="mine" data-shift-mode="list" aria-controls="my-shift-list-wrap" aria-pressed="true">リスト</button>
+          <button class="view-button" type="button" data-shift-view="mine" data-shift-mode="calendar" aria-controls="my-shift-calendar-wrap" aria-pressed="false">カレンダー</button>
+        </div>
+        <div id="my-shift-list-wrap"><ul id="my-shifts" class="list"></ul></div>
+        <div id="my-shift-calendar-wrap" class="calendar-wrap" aria-busy="false" hidden>
+          <table class="calendar-table" aria-label="自分の確定シフトカレンダー">
+            <thead><tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr></thead>
+            <tbody id="my-shift-calendar-body"><tr><td colspan="7">未読込</td></tr></tbody>
+          </table>
+          <p id="my-shift-calendar-status" class="status" role="status" aria-live="polite">未読込</p>
+        </div>
+        <section class="calendar-sync" aria-labelledby="calendar-sync-heading">
+          <h3 id="calendar-sync-heading">Googleカレンダー</h3>
+          <p class="help">本人の確定シフトを、連携したGoogleアカウントのメインカレンダーへ同期します。</p>
+          <p id="calendar-sync-status" class="status" role="status" aria-live="polite">連携状態を確認中…</p>
+          <div class="actions">
+            <button id="calendar-connect" class="button secondary" type="button" hidden>Googleアカウントを連携</button>
+            <button id="calendar-sync-button" class="button" type="button" hidden>選択月を同期</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel" id="panel-attendance" role="tabpanel" aria-labelledby="tab-attendance" hidden>
+        <h2>自分の勤怠</h2>
+        <p class="help">上の対象月の勤怠を所属店舗横断で表示します。出退勤時刻は各初回記録から、メモは初回退勤時刻（出勤中は初回出勤時刻）から60分以内に修正できます。休憩分と交通費は初回退勤時刻から60分以内、退勤済みの記録だけ修正できます。期限の判定はサーバーが行います。</p>
+        <section class="attendance-correction-panel" aria-labelledby="missed-clock-in-heading">
+          <h3 id="missed-clock-in-heading">出勤忘れの時刻入力</h3>
+          <p class="help">打刻忘れを見つけてから60分以内に、店舗の現地時刻で入力してください。退勤済みなら退勤時刻も入力できます。</p>
+          <div class="bulk-controls" role="group" aria-label="出勤時刻の入力">
+            <label for="missed-clock-in-store">勤務店舗
+              <select id="missed-clock-in-store" required><option value="">所属店舗を読み込み中…</option></select>
+            </label>
+            <label for="missed-clock-in-time">本来の出勤時刻
+              <input id="missed-clock-in-time" type="time" required>
+            </label>
+            <label for="missed-clock-out-time">本来の退勤時刻（退勤済みの場合）
+              <input id="missed-clock-out-time" type="time">
+            </label>
+            <button id="missed-clock-in-submit" class="button" type="button" disabled>時刻を記録</button>
+            <p id="missed-clock-in-status" class="status" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+        <div class="view-switch" role="group" aria-label="勤怠の表示">
+          <button class="view-button" id="attendance-history-view-list" type="button" data-attendance-view="list" aria-controls="attendance-history-list-wrap" aria-pressed="true">リスト</button>
+          <button class="view-button" id="attendance-history-view-calendar" type="button" data-attendance-view="calendar" aria-controls="attendance-history-calendar-wrap" aria-pressed="false">カレンダー</button>
+        </div>
+        <div id="attendance-history-list-wrap">
+          <ul id="attendance-history-list" class="list" aria-live="polite" aria-busy="false">
+            <li class="empty">月を選んで表示してください。</li>
+          </ul>
+        </div>
+        <div id="attendance-history-calendar-wrap" class="calendar-wrap" aria-busy="false" hidden>
+          <table class="calendar-table attendance-calendar-table" aria-label="本人の勤怠カレンダー">
+            <thead><tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr></thead>
+            <tbody id="attendance-history-calendar-body"><tr><td colspan="7">未読込</td></tr></tbody>
+          </table>
+        </div>
+        <p id="attendance-history-status" class="status" role="status" aria-live="polite">未読込</p>
+      </section>
+
+      <section class="panel" id="panel-payroll" role="tabpanel" aria-labelledby="tab-payroll" hidden>
+        <h2>月次給与明細</h2>
+        <p class="help">上の対象月の退勤済み勤務を店舗別に表示します。移行データは当時保存された給与額をそのまま表示し、現在のルールで再計算しません。給与が未計算の記録は0円にせず、その状態を表示します。交通費とその他費用は給与小計と分け、月次締め状態は店舗ごとに表示します。</p>
+        <p id="staff-payroll-amount-scope-note" class="status">PalLogの給与は控除前の参考額です。所得税・住民税・社会保険料などを含む確定給与や手取り額ではありません。</p>
+        <div class="view-switch" role="group" aria-label="給与明細の表示">
+          <button class="view-button" id="payroll-history-view-list" type="button" data-payroll-view="list" aria-controls="payroll-history-list-wrap" aria-pressed="true">リスト</button>
+          <button class="view-button" id="payroll-history-view-calendar" type="button" data-payroll-view="calendar" aria-controls="payroll-history-calendar-wrap" aria-pressed="false">カレンダー</button>
+        </div>
+        <div id="payroll-history-list-wrap">
+          <ul id="payroll-history-list" class="list" aria-live="polite" aria-busy="false">
+            <li class="empty">月を選んで表示してください。</li>
+          </ul>
+        </div>
+        <div id="payroll-history-calendar-wrap" class="calendar-wrap" aria-busy="false" hidden>
+          <table class="calendar-table attendance-calendar-table" aria-label="本人の月次給与カレンダー">
+            <thead><tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr></thead>
+            <tbody id="payroll-history-calendar-body"><tr><td colspan="7">未読込</td></tr></tbody>
+          </table>
+          <section class="payroll-calendar-detail" aria-labelledby="payroll-calendar-detail-heading">
+            <h3 id="payroll-calendar-detail-heading">日別内訳</h3>
+            <ul id="payroll-history-calendar-detail" class="list" aria-live="polite">
+              <li class="empty">日付を選択してください。</li>
+            </ul>
+          </section>
+        </div>
+        <p id="payroll-history-status" class="status" role="status" aria-live="polite">未読込</p>
+      </section>
+
+      <section class="panel" id="panel-team" role="tabpanel" aria-labelledby="tab-team" hidden>
+        <h2>みんなの予定</h2>
+        <p class="help">確定シフトは選択した店舗のみ。希望一覧は全店舗からの希望をまとめて表示し、公開範囲は権限によって変わります。</p>
+        <div class="view-switch" role="group" aria-label="みんなの予定の表示">
+          <button class="view-button" type="button" data-shift-view="team" data-shift-mode="list" aria-controls="team-shift-list-wrap" aria-pressed="true">リスト</button>
+          <button class="view-button" type="button" data-shift-view="team" data-shift-mode="calendar" aria-controls="team-shift-calendar-wrap" aria-pressed="false">カレンダー</button>
+          <button class="view-button" type="button" data-shift-view="team" data-shift-mode="day" aria-controls="team-shift-list-wrap" aria-pressed="false">日別</button>
+          <button class="view-button" type="button" data-shift-view="team" data-shift-mode="gantt" aria-controls="team-shift-gantt-wrap" aria-pressed="false">月間ガント</button>
+        </div>
+        <div id="team-shift-day-filter" hidden>
+          <label id="team-shift-day-wrap">
+            <span>表示する日</span>
+            <input id="team-shift-day" type="date" aria-label="チームシフトの日別表示">
+          </label>
+          <label id="team-shift-month-wrap" hidden>
+            <span>表示する月</span>
+            <input id="team-shift-month" type="month" aria-label="チームシフトの月間ガント表示">
+          </label>
+        </div>
+        <div id="team-shift-list-wrap"><ul id="team-shifts" class="list"></ul></div>
+        <div id="team-shift-calendar-wrap" class="calendar-wrap" aria-busy="false" hidden>
+          <table class="calendar-table" aria-label="店舗の確定シフトカレンダー">
+            <thead><tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr></thead>
+            <tbody id="team-shift-calendar-body"><tr><td colspan="7">未読込</td></tr></tbody>
+          </table>
+          <p id="team-shift-calendar-status" class="status" role="status" aria-live="polite">未読込</p>
+        </div>
+        <div id="team-calendar-day-gantt" class="day-gantt-panel" hidden>
+          <div class="day-gantt-header">
+            <h3 id="team-calendar-day-gantt-title">日別タイムライン（ガントチャート）</h3>
+            <p id="team-calendar-day-gantt-caption" class="help">カレンダーの日付をクリックすると、その日の勤務時間帯がここに表示されます。</p>
+          </div>
+          <div id="team-calendar-day-gantt-chart" class="gantt-wrap"></div>
+        </div>
+        <div id="team-shift-gantt-wrap" class="gantt-wrap" hidden>
+          <div id="team-shift-month-gantt-chart"></div>
+        </div>
+        <h3 class="subheading">閲覧できるシフト希望カレンダー</h3>
+        <p id="team-request-calendar-status" class="status" role="status" aria-live="polite">未読込</p>
+        <div id="team-request-calendar-wrap" class="calendar-wrap" aria-busy="true">
+          <table id="team-request-calendar" class="calendar-table" aria-label="閲覧できる希望カレンダー">
+            <thead><tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr></thead>
+            <tbody id="team-request-calendar-body"><tr><td colspan="7">未読込</td></tr></tbody>
+          </table>
+        </div>
+        <h3 class="subheading">閲覧できるシフト希望一覧</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>日付</th><th>スタッフ</th><th>希望時間</th><th>公開範囲</th></tr></thead>
+            <tbody id="team-requests"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-account" role="tabpanel" aria-labelledby="tab-account" hidden>
+        <h2>ログイン用パスコード</h2>
+        <p class="help">パスコードは全店舗共通です。変更すると、次回から新しい8桁の半角数字でログインします。</p>
+        <form id="passcode-change-form" class="bulk-controls" autocomplete="on">
+          <label>現在のパスコード
+            <input name="currentPasscode" type="password" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" autocomplete="current-password" required>
+          </label>
+          <label>新しいパスコード
+            <input name="newPasscode" type="password" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" autocomplete="new-password" required>
+          </label>
+          <label>新しいパスコード（確認）
+            <input name="confirmPasscode" type="password" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" autocomplete="new-password" required>
+          </label>
+          <button id="passcode-change-submit" class="button" type="submit">パスコードを変更</button>
+          <p id="passcode-change-status" class="status" role="status" aria-live="polite"></p>
+        </form>
+        <section class="calendar-sync" aria-labelledby="google-login-heading">
+          <h3 id="google-login-heading">Googleログイン</h3>
+          <p class="help">連携したGoogleアカウントでログインできるようになります。事前登録済みのメールアドレスが一致する場合は、初回ログイン時に自動連携されます。Googleカレンダー連携とは別の設定です。</p>
+          <p id="google-identity-status" class="status" role="status" aria-live="polite">連携状態を確認中…</p>
+          <button id="google-identity-connect" class="button secondary" type="button" hidden>Googleアカウントを連携</button>
+          <button id="google-identity-disconnect" class="button secondary" type="button" hidden>Google連携を解除</button>
+        </section>
+        <section class="calendar-sync" aria-labelledby="mcp-connections-heading">
+          <h3 id="mcp-connections-heading">外部AI連携</h3>
+          <p class="help">許可した外部AI（MCP）のアクセスをすべて取り消します。再び使うには連携先で許可し直してください。</p>
+          <button id="mcp-connections-revoke" class="button secondary" type="button">外部AI連携をすべて解除</button>
+          <p id="mcp-connections-status" class="status" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+    </main>
+
+    <p class="footer-note">希望店舗は所属状況に応じて日付ごとに固定または選択します。確定シフトは店舗別に表示します。</p>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (selector) => document.querySelector(selector);
+      function populateQuarterHourTimeSelect(selectEl, initialValue = '') {
+        if (!selectEl) return;
+        selectEl.replaceChildren();
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = '--:--';
+        selectEl.append(emptyOpt);
+        const options = [];
+        for (let m = 7 * 60; m <= 22 * 60; m += 15) {
+          const val = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+          options.push(val);
+        }
+        if (initialValue && !options.includes(initialValue)) {
+          options.push(initialValue);
+          options.sort();
+        }
+        for (const val of options) {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = val;
+          if (val === initialValue) opt.selected = true;
+          selectEl.append(opt);
+        }
+        selectEl.value = initialValue || '';
+      }
+      populateQuarterHourTimeSelect($('#bulk-request-start'));
+      populateQuarterHourTimeSelect($('#bulk-request-end'));
+      populateQuarterHourTimeSelect($('#editor-req-start'));
+      populateQuarterHourTimeSelect($('#editor-req-end'));
+      const state = {
+        currentUser: null,
+        stores: [],
+        storesLoaded: false,
+        shiftRequestLoadId: 0,
+        loadedShiftRequestKey: null,
+        activeTab: 'request',
+        shiftRequestIds: { mine: 0, team: 0 },
+        attendanceHistoryRequestId: 0,
+        payrollHistoryRequestId: 0,
+        payrollHistoryView: 'list',
+        payrollCalendarMonth: null,
+        payrollSelectedDate: null,
+        payrollEntries: [],
+        attendanceStoresLoaded: false,
+        attendanceStoresLoading: false,
+        todayAttendanceRequestId: 0,
+        teamShiftSelectedDate: null
+      };
+      const staffInput = $('#staff-id');
+      const staffDisplay = $('#staff-display');
+      const staffSelect = $('#staff-select');
+      const storeSelect = $('#store-select');
+      const monthInput = $('#target-month');
+
+      function resolveStaffControlMode(user) {
+        const staffId = typeof user?.staffId === 'string' ? user.staffId : '';
+        const name = typeof user?.name === 'string' && user.name.trim() ? user.name.trim() : staffId;
+        const allowSelect = user?.isAdmin === true;
+        return { allowSelect, displayName: name, staffId };
+      }
+
+      function monthKey(date = new Date()) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function monthDates(month) {
+        const [year, monthNumber] = month.split('-').map(Number);
+        const count = new Date(year, monthNumber, 0).getDate();
+        return Array.from({ length: count }, (_, index) => {
+          const date = `${month}-${String(index + 1).padStart(2, '0')}`;
+          const day = new Date(year, monthNumber - 1, index + 1);
+          return { date, label: `${monthNumber}/${index + 1} (${['日', '月', '火', '水', '木', '金', '土'][day.getDay()]})` };
+        });
+      }
+
+      async function api(url, options = {}) {
+        const method = (options.method || 'GET').toUpperCase();
+        const headers = { ...(options.body ? { 'content-type': 'application/json' } : {}), ...options.headers };
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (csrf) headers['x-csrf-token'] = decodeURIComponent(csrf);
+        }
+        const response = await fetch(url, { ...options, credentials: 'same-origin', headers });
+        if (response.status === 401) { window.location.assign('/login'); throw new Error('ログインしてください。'); }
+        if (!response.ok) {
+          const responseText = (await response.text()).trim();
+          let message = responseText;
+          try {
+            const errorBody = JSON.parse(responseText);
+            if (errorBody.error === 'staff transportation cost is not configured') {
+              message = '標準交通費が未設定です。管理者に設定を依頼してください。';
+            } else if (typeof errorBody.error === 'string') {
+              message = errorBody.error;
+            }
+          } catch (_) {}
+          const error = new Error(message || `通信エラー (${response.status})`);
+          error.status = response.status;
+          throw error;
+        }
+        if (response.status === 204) return null;
+        return response.json();
+      }
+
+      function showStatus(element, message, error = false) {
+        element.textContent = message;
+        element.classList.toggle('error', error);
+      }
+
+      async function changePasscode(event) {
+        event.preventDefault();
+        const form = $('#passcode-change-form');
+        const submit = $('#passcode-change-submit');
+        const status = $('#passcode-change-status');
+        const currentPasscode = form.elements.currentPasscode.value;
+        const newPasscode = form.elements.newPasscode.value;
+        const confirmPasscode = form.elements.confirmPasscode.value;
+        if (!/^\d{8}$/.test(currentPasscode) || !/^\d{8}$/.test(newPasscode)) {
+          showStatus(status, 'パスコードは8桁の半角数字で入力してください。', true);
+          return;
+        }
+        if (newPasscode !== confirmPasscode) {
+          showStatus(status, '新しいパスコードが一致しません。', true);
+          return;
+        }
+        submit.disabled = true;
+        showStatus(status, '変更しています…');
+        try {
+          await api('/api/staff/me/passcode', {
+            method: 'PUT',
+            body: JSON.stringify({ currentPasscode, newPasscode })
+          });
+          form.reset();
+          showStatus(status, 'パスコードを変更しました。次回から新しいパスコードをお使いください。');
+        } catch (error) {
+          form.reset();
+          showStatus(status, error.message, true);
+        } finally {
+          submit.disabled = false;
+        }
+      }
+
+      function requireStaffAndStore(needStore = true) {
+        const staffId = staffInput.value.trim();
+        const storeId = storeSelect.value;
+        if (!staffId) throw new Error('スタッフIDを入力してください。');
+        if (needStore && !storeId) throw new Error('勤務店舗を選択してください。');
+        return { staffId, storeId, month: monthInput.value || monthKey() };
+      }
+
+      function requestStoreSelectionModel(stores, preferredStoreId) {
+        const activeStores = stores.filter((store) => store.status === 'active');
+        if (activeStores.length === 1) {
+          return {
+            mode: 'fixed',
+            storeId: activeStores[0].storeId,
+            storeName: activeStores[0].name
+          };
+        }
+        if (activeStores.length <= 1) return { mode: 'none' };
+
+        const preferredStoreIsActive = activeStores.some((store) => store.storeId === preferredStoreId);
+        const options = [];
+        if (preferredStoreId && !preferredStoreIsActive) {
+          options.push({
+            value: preferredStoreId,
+            label: '現在選択できない店舗（再選択してください）',
+            disabled: true
+          });
+        }
+        options.push({ value: '', label: 'どの所属店舗でも可', disabled: false });
+        for (const store of activeStores) {
+          options.push({ value: store.storeId, label: store.name, disabled: false });
+        }
+        return { mode: 'select', options, selectedValue: preferredStoreId || '' };
+      }
+
+      function requestEntryFromInputs(date, preferredStart, preferredEnd, note, storeInput) {
+        const preferredStoreId = storeInput ? storeInput.value || null : null;
+        const specificStoreSelected = Boolean(preferredStoreId);
+        if (!preferredStart && !note && !specificStoreSelected) return null;
+        return {
+          date,
+          preferredStart,
+          preferredEnd,
+          note,
+          ...(storeInput ? { preferredStoreId } : {})
+        };
+      }
+
+      function requestTimeRangeError(start, end, required) {
+        if (Boolean(start) !== Boolean(end)) return '開始・終了時刻を両方入力してください。';
+        if (!start && !end) return required ? '開始・終了時刻を両方入力してください。' : null;
+        const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+        if (!validTime.test(start) || !validTime.test(end)) return '時刻を正しく入力してください。';
+        if (!required && start === '00:00' && end === '00:00') return null;
+        if (start === end) return '開始・終了時刻が同じ区間は0時間のため登録できません。';
+        if (start > end) return '終了時刻は開始時刻より後にしてください。';
+        return null;
+      }
+
+      function requestIntervalsEntryFromInputs(date, preferredStart, preferredEnd, note, storeInput, additionalIntervals) {
+        const primaryError = requestTimeRangeError(preferredStart, preferredEnd, false);
+        if (primaryError) throw new Error(`${date} の希望時間: ${primaryError}`);
+        const children = additionalIntervals.map((interval, index) => {
+          const start = interval.startInput.value;
+          const end = interval.endInput.value;
+          const rangeError = requestTimeRangeError(start, end, true);
+          if (rangeError) throw new Error(`${date} の追加区間 ${index + 1}: ${rangeError}`);
+          const child = { preferredStart: start, preferredEnd: end };
+          if (interval.storeInput) child.preferredStoreId = interval.storeInput.value || null;
+          return child;
+        });
+        if (preferredStart === '00:00' && preferredEnd === '00:00' && children.length > 0) {
+          throw new Error(`${date}: 休み希望の日には追加区間を登録できません。`);
+        }
+        const entry = requestEntryFromInputs(date, preferredStart, preferredEnd, note, storeInput);
+        if (!entry && children.length === 0) return null;
+        return {
+          ...(entry || { date, preferredStart: '', preferredEnd: '', note }),
+          additionalIntervals: children
+        };
+      }
+
+      function createRequestIntervalEditor(date, ordinal, existing, removable) {
+        const editor = document.createElement('div');
+        editor.className = 'request-additional-interval';
+        editor.dataset.intervalOrdinal = String(ordinal);
+        const caption = `追加区間 ${ordinal}`;
+        const times = document.createElement('div');
+        times.className = 'time-fields';
+        for (const [key, fieldCaption] of [['preferredStart', '開始'], ['preferredEnd', '終了']]) {
+          const labelElement = document.createElement('label');
+          labelElement.textContent = `${caption} ${fieldCaption}`;
+          const input = document.createElement('select');
+          input.className = key;
+          input.setAttribute('aria-label', `${date} ${caption} 希望${fieldCaption}`);
+          populateQuarterHourTimeSelect(input, existing[key] || '');
+          labelElement.append(input);
+          times.append(labelElement);
+        }
+        editor.append(times);
+
+        const storeModel = requestStoreSelectionModel(state.stores, existing.preferredStoreId);
+        if (storeModel.mode === 'fixed') {
+          const storeLabel = document.createElement('label');
+          storeLabel.className = 'request-store-field';
+          storeLabel.textContent = `${caption} 希望店舗`;
+          const fixedStore = document.createElement('span');
+          fixedStore.className = 'request-store-fixed';
+          fixedStore.textContent = storeModel.storeName;
+          storeLabel.append(fixedStore);
+          editor.append(storeLabel);
+        } else if (storeModel.mode === 'select') {
+          const storeLabel = document.createElement('label');
+          storeLabel.className = 'request-store-field';
+          storeLabel.textContent = `${caption} 希望店舗`;
+          const storeInput = document.createElement('select');
+          storeInput.className = 'preferred-store-id additional-preferred-store-id';
+          storeInput.setAttribute('aria-label', `${date} ${caption} 希望店舗`);
+          for (const optionModel of storeModel.options) {
+            const option = document.createElement('option');
+            option.value = optionModel.value;
+            option.textContent = optionModel.label;
+            option.disabled = optionModel.disabled;
+            storeInput.append(option);
+          }
+          storeInput.value = storeModel.selectedValue;
+          storeLabel.append(storeInput);
+          editor.append(storeLabel);
+        }
+
+        if (removable) {
+          const removeButton = document.createElement('button');
+          removeButton.type = 'button';
+          removeButton.className = 'button secondary request-interval-actions';
+          removeButton.dataset.requestAction = 'remove-interval';
+          removeButton.textContent = '削除';
+          removeButton.setAttribute('aria-label', `${date} ${caption} を削除`);
+          editor.append(removeButton);
+        }
+        return editor;
+      }
+
+      function renumberRequestIntervalEditors(row) {
+        for (const [index, editor] of [...row.querySelectorAll('.request-additional-interval')].entries()) {
+          const ordinal = index + 1;
+          const caption = `追加区間 ${ordinal}`;
+          editor.dataset.intervalOrdinal = String(ordinal);
+          for (const [key, fieldCaption] of [['preferredStart', '開始'], ['preferredEnd', '終了']]) {
+            const input = editor.querySelector(`.${key}`);
+            input.setAttribute('aria-label', `${row.dataset.date} ${caption} 希望${fieldCaption}`);
+            input.closest('label').firstChild.textContent = `${caption} ${fieldCaption}`;
+          }
+          const storeLabel = editor.querySelector('.request-store-field');
+          if (storeLabel) {
+            storeLabel.firstChild.textContent = `${caption} 希望店舗`;
+            const storeInput = storeLabel.querySelector('select');
+            if (storeInput) storeInput.setAttribute('aria-label', `${row.dataset.date} ${caption} 希望店舗`);
+          }
+          editor.querySelector('[data-request-action="remove-interval"]')
+            .setAttribute('aria-label', `${row.dataset.date} ${caption} を削除`);
+        }
+      }
+
+      function renderRequests(entries) {
+        const entryByDate = new Map(entries.map((entry) => [entry.date, entry]));
+        const list = $('#request-list');
+        list.replaceChildren();
+        for (const { date, label } of monthDates(monthInput.value)) {
+          const existing = entryByDate.get(date) || {};
+          const row = document.createElement('article');
+          row.className = 'request-row';
+          row.dataset.date = date;
+          const dateLabel = document.createElement('div');
+          dateLabel.className = 'request-date';
+          dateLabel.textContent = label;
+          const fields = document.createElement('div');
+          fields.className = 'request-fields';
+          const primaryInterval = document.createElement('div');
+          primaryInterval.className = 'request-primary-interval';
+          const times = document.createElement('div');
+          times.className = 'time-fields';
+          for (const [key, caption] of [['preferredStart', '開始'], ['preferredEnd', '終了']]) {
+            const labelElement = document.createElement('label');
+            labelElement.textContent = caption;
+            const input = document.createElement('select');
+            input.className = key;
+            input.setAttribute('aria-label', `${label} 希望${caption}`);
+            populateQuarterHourTimeSelect(input, existing[key] || '');
+            labelElement.append(input);
+            times.append(labelElement);
+          }
+          primaryInterval.append(times);
+          const noteLabel = document.createElement('label');
+          noteLabel.className = 'note-field';
+          noteLabel.textContent = 'メモ（任意）';
+          const note = document.createElement('input');
+          note.type = 'text';
+          note.className = 'request-note';
+          note.maxLength = 2000;
+          note.placeholder = '例: 終日不可';
+          note.value = existing.note || '';
+          noteLabel.append(note);
+          const priorityLabel = document.createElement('label');
+          priorityLabel.className = 'priority-field';
+          priorityLabel.textContent = '優先度';
+          const prioritySelect = document.createElement('select');
+          prioritySelect.className = 'request-priority';
+          prioritySelect.setAttribute('aria-label', `${label} 優先度`);
+          for (const [val, text] of [['normal', '通常'], ['must', '★ 絶対入りたい'], ['backup', '△ 人が足りなければ入れる']]) {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = text;
+            prioritySelect.append(opt);
+          }
+          prioritySelect.value = existing.priority || 'normal';
+          priorityLabel.append(prioritySelect);
+          fields.append(primaryInterval, priorityLabel, noteLabel);
+
+          const storeModel = requestStoreSelectionModel(state.stores, existing.preferredStoreId);
+          if (storeModel.mode === 'fixed') {
+            const storeLabel = document.createElement('label');
+            storeLabel.className = 'request-store-field';
+            storeLabel.textContent = '希望店舗';
+            const fixedStore = document.createElement('span');
+            fixedStore.className = 'request-store-fixed';
+            fixedStore.textContent = storeModel.storeName;
+            storeLabel.append(fixedStore);
+            fields.append(storeLabel);
+          } else if (storeModel.mode === 'select') {
+            const storeLabel = document.createElement('label');
+            storeLabel.className = 'request-store-field';
+            storeLabel.textContent = '希望店舗';
+            const storeInput = document.createElement('select');
+            storeInput.className = 'preferred-store-id primary-preferred-store-id';
+            storeInput.setAttribute('aria-label', `${label} 希望店舗`);
+            for (const optionModel of storeModel.options) {
+              const option = document.createElement('option');
+              option.value = optionModel.value;
+              option.textContent = optionModel.label;
+              option.disabled = optionModel.disabled;
+              storeInput.append(option);
+            }
+            storeInput.value = storeModel.selectedValue;
+            storeLabel.append(storeInput);
+            fields.append(storeLabel);
+          }
+          const additionalIntervals = document.createElement('div');
+          additionalIntervals.className = 'request-additional-intervals';
+          for (const [index, interval] of (existing.additionalIntervals || []).entries()) {
+            additionalIntervals.append(createRequestIntervalEditor(date, index + 1, interval, true));
+          }
+          fields.append(additionalIntervals);
+          const addIntervalButton = document.createElement('button');
+          addIntervalButton.type = 'button';
+          addIntervalButton.className = 'button secondary request-interval-actions';
+          addIntervalButton.dataset.requestAction = 'add-interval';
+          addIntervalButton.textContent = '区間を追加';
+          addIntervalButton.setAttribute('aria-label', `${date} に希望区間を追加`);
+          fields.append(addIntervalButton);
+          row.append(dateLabel, fields);
+          list.append(row);
+        }
+        $('#request-count').textContent = `${monthDates(monthInput.value).length}日分`;
+        renderRequestSubmissionCalendar();
+      }
+
+      function storeBadgeColors(storeId) {
+        const palettes = [
+          { bg: '#eaf1e5', fg: '#2b4f24', border: '#b8d0a9' }, // S1 / green
+          { bg: '#e6f0fa', fg: '#1e4d7b', border: '#a8cbe8' }, // S2 / blue
+          { bg: '#fef3e2', fg: '#7c4a0c', border: '#f0cf99' }, // amber
+          { bg: '#f2eaf8', fg: '#542a75', border: '#d2b7e8' }, // purple
+          { bg: '#e4f4f2', fg: '#15544d', border: '#9fd4cd' }, // teal
+          { bg: '#fdebec', fg: '#7a2229', border: '#eab5b9' }  // rose
+        ];
+        if (!storeId) return { bg: '#f3f4f2', fg: '#4c564e', border: '#d5dbd2' };
+        if (storeId === 'S1') return palettes[0];
+        if (storeId === 'S2') return palettes[1];
+        let hash = 0;
+        for (let i = 0; i < storeId.length; i += 1) {
+          hash = ((hash << 5) - hash) + storeId.charCodeAt(i);
+          hash |= 0;
+        }
+        return palettes[Math.abs(hash) % palettes.length];
+      }
+
+      function buildRequestSubmissionCalendarWeeks(month, entries) {
+        if (!/^\d{4}-\d{2}$/.test(month)) return [];
+        const [year, monthNumber] = month.split('-').map(Number);
+        const dayCount = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+        const firstWeekday = new Date(Date.UTC(year, monthNumber - 1, 1)).getUTCDay();
+        const entryByDate = new Map(entries.map((entry) => [entry.date, entry]));
+        const cells = Array.from({ length: firstWeekday }, () => null);
+        for (let day = 1; day <= dayCount; day += 1) {
+          const date = `${month}-${String(day).padStart(2, '0')}`;
+          cells.push({ date, entry: entryByDate.get(date) || null });
+        }
+        while (cells.length % 7) cells.push(null);
+        return Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
+      }
+
+      function collectRequestEntriesFromDom() {
+        return [...document.querySelectorAll('.request-row')].map((row) => ({
+          date: row.dataset.date,
+          preferredStart: row.querySelector('.preferredStart')?.value || '',
+          preferredEnd: row.querySelector('.preferredEnd')?.value || '',
+          note: row.querySelector('.request-note')?.value || '',
+          priority: row.querySelector('.request-priority')?.value || 'normal',
+          preferredStoreId: row.querySelector('.primary-preferred-store-id')?.value || null,
+          additionalIntervals: [...row.querySelectorAll('.request-additional-interval')].map((el) => ({
+            preferredStart: el.querySelector('.preferredStart')?.value || '',
+            preferredEnd: el.querySelector('.preferredEnd')?.value || '',
+            preferredStoreId: el.querySelector('.preferred-store-id')?.value || null
+          }))
+        }));
+      }
+
+      let editingRequestDate = null;
+
+      function addModalIntervalRow(startVal = '', endVal = '', storeVal = '') {
+        const container = $('#editor-req-additional');
+        const sourceSelect = $('#editor-req-store');
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'editor-additional-row';
+        rowDiv.style.borderTop = '1px solid var(--line)';
+        rowDiv.style.paddingTop = '8px';
+        rowDiv.style.display = 'grid';
+        rowDiv.style.gap = '8px';
+
+        const timesDiv = document.createElement('div');
+        timesDiv.className = 'request-editor-times';
+        const startLabel = document.createElement('label');
+        startLabel.textContent = '追加 開始時刻';
+        const startInput = document.createElement('select');
+        startInput.className = 'editor-sub-start';
+        populateQuarterHourTimeSelect(startInput, startVal);
+        startLabel.append(startInput);
+
+        const endLabel = document.createElement('label');
+        endLabel.textContent = '追加 終了時刻';
+        const endInput = document.createElement('select');
+        endInput.className = 'editor-sub-end';
+        populateQuarterHourTimeSelect(endInput, endVal);
+        endLabel.append(endInput);
+        timesDiv.append(startLabel, endLabel);
+        rowDiv.append(timesDiv);
+
+        if (!sourceSelect.parentElement.hidden) {
+          const storeLabel = document.createElement('label');
+          storeLabel.textContent = '追加 希望店舗';
+          const storeSel = document.createElement('select');
+          storeSel.className = 'editor-sub-store';
+          for (const opt of sourceSelect.options) {
+            const copy = document.createElement('option');
+            copy.value = opt.value;
+            copy.textContent = opt.textContent;
+            copy.disabled = opt.disabled;
+            storeSel.append(copy);
+          }
+          storeSel.value = storeVal;
+          storeLabel.append(storeSel);
+          rowDiv.append(storeLabel);
+        }
+
+        const rmBtn = document.createElement('button');
+        rmBtn.type = 'button';
+        rmBtn.className = 'button secondary';
+        rmBtn.textContent = 'この時間帯を削除';
+        rmBtn.addEventListener('click', () => rowDiv.remove());
+        rowDiv.append(rmBtn);
+        container.append(rowDiv);
+      }
+
+      function openRequestDayEditor(date) {
+        const row = document.querySelector(`.request-row[data-date="${date}"]`);
+        if (!row) return;
+        editingRequestDate = date;
+        const dialog = $('#request-day-editor');
+        $('#request-day-editor-title').textContent = `${date} の希望シフト`;
+        populateQuarterHourTimeSelect($('#editor-req-start'), row.querySelector('.preferredStart')?.value || '');
+        populateQuarterHourTimeSelect($('#editor-req-end'), row.querySelector('.preferredEnd')?.value || '');
+        $('#editor-req-priority').value = row.querySelector('.request-priority')?.value || 'normal';
+        $('#editor-req-note').value = row.querySelector('.request-note')?.value || '';
+        showStatus($('#editor-req-status'), '');
+        const storeSelectEl = $('#editor-req-store');
+        const sourceSelect = row.querySelector('.primary-preferred-store-id');
+        storeSelectEl.replaceChildren();
+        if (sourceSelect) {
+          storeSelectEl.parentElement.hidden = false;
+          for (const opt of sourceSelect.options) {
+            const copy = document.createElement('option');
+            copy.value = opt.value;
+            copy.textContent = opt.textContent;
+            copy.disabled = opt.disabled;
+            storeSelectEl.append(copy);
+          }
+          storeSelectEl.value = sourceSelect.value;
+        } else {
+          storeSelectEl.parentElement.hidden = true;
+        }
+        const addIntervalBtn = $('#editor-req-add-interval');
+        if (addIntervalBtn) {
+          const activeStoreCount = state.stores ? state.stores.filter((s) => s.status === 'active').length : 0;
+          addIntervalBtn.textContent = activeStoreCount > 1 ? '＋ 別店舗・時間帯を追加' : '＋ 時間帯を追加';
+        }
+        const additionalWrap = $('#editor-req-additional');
+        additionalWrap.replaceChildren();
+        row.querySelectorAll('.request-additional-interval').forEach((subRow) => {
+          addModalIntervalRow(
+            subRow.querySelector('.preferredStart')?.value || '',
+            subRow.querySelector('.preferredEnd')?.value || '',
+            subRow.querySelector('.preferred-store-id')?.value || ''
+          );
+        });
+        if (typeof dialog.showModal === 'function') dialog.showModal();
+        else dialog.setAttribute('open', 'true');
+      }
+
+      function renderRequestSubmissionCalendar() {
+        const body = $('#request-calendar-body');
+        if (!body) return;
+        const month = monthInput.value || monthKey();
+        const entries = collectRequestEntriesFromDom();
+        const weeks = buildRequestSubmissionCalendarWeeks(month, entries);
+        const storeMap = new Map(state.stores.map((s) => [s.storeId, s.name]));
+        body.replaceChildren();
+        for (const week of weeks) {
+          const row = document.createElement('tr');
+          for (const day of week) {
+            const cell = document.createElement('td');
+            if (!day) {
+              cell.className = 'calendar-padding';
+              cell.setAttribute('aria-hidden', 'true');
+              row.append(cell);
+              continue;
+            }
+            cell.className = 'request-calendar-cell';
+            cell.tabIndex = 0;
+            cell.dataset.date = day.date;
+            const dateEl = document.createElement('time');
+            dateEl.dateTime = day.date;
+            dateEl.className = 'calendar-day-number';
+            dateEl.textContent = String(Number(day.date.slice(-2)));
+            cell.append(dateEl);
+            const entry = day.entry;
+            const hasPrimary = Boolean(entry && (entry.preferredStart || entry.preferredEnd));
+            const hasAdditional = Boolean(entry && entry.additionalIntervals?.some((i) => i.preferredStart || i.preferredEnd));
+            if (hasPrimary || hasAdditional) {
+              if (hasPrimary) {
+                const pill = document.createElement('div');
+                pill.className = 'request-calendar-pill';
+                const time = document.createElement('strong');
+                const isOff = entry.preferredStart === '00:00' && entry.preferredEnd === '00:00';
+                const priorityPrefix = entry.priority === 'must' ? '★ ' : (entry.priority === 'backup' ? '△ ' : '');
+                time.textContent = isOff ? '休み希望' : `${priorityPrefix}${entry.preferredStart || '??:??'}〜${entry.preferredEnd || '??:??'}`;
+                pill.append(time);
+                if (!isOff && entry.preferredStoreId) {
+                  const badge = document.createElement('span');
+                  badge.className = 'store-badge';
+                  const colors = storeBadgeColors(entry.preferredStoreId);
+                  badge.style.background = colors.bg;
+                  badge.style.color = colors.fg;
+                  badge.style.borderColor = colors.border;
+                  badge.textContent = storeMap.get(entry.preferredStoreId) || entry.preferredStoreId;
+                  pill.append(badge);
+                } else if (state.stores.length > 1) {
+                  const badge = document.createElement('span');
+                  badge.className = 'store-badge';
+                  const colors = storeBadgeColors('');
+                  badge.style.background = colors.bg;
+                  badge.style.color = colors.fg;
+                  badge.style.borderColor = colors.border;
+                  badge.textContent = '全店舗可';
+                  pill.append(badge);
+                }
+                cell.append(pill);
+              }
+              if (hasAdditional) {
+                for (const sub of entry.additionalIntervals) {
+                  if (!sub.preferredStart && !sub.preferredEnd) continue;
+                  const pill = document.createElement('div');
+                  pill.className = 'request-calendar-pill';
+                  const time = document.createElement('strong');
+                  time.textContent = `${sub.preferredStart}〜${sub.preferredEnd}`;
+                  pill.append(time);
+                  if (sub.preferredStoreId) {
+                    const badge = document.createElement('span');
+                    badge.className = 'store-badge';
+                    const colors = storeBadgeColors(sub.preferredStoreId);
+                    badge.style.background = colors.bg;
+                    badge.style.color = colors.fg;
+                    badge.style.borderColor = colors.border;
+                    badge.textContent = storeMap.get(sub.preferredStoreId) || sub.preferredStoreId;
+                    pill.append(badge);
+                  }
+                  cell.append(pill);
+                }
+              }
+              if (entry.note) {
+                const noteEl = document.createElement('small');
+                noteEl.className = 'calendar-empty';
+                noteEl.textContent = `💬 ${entry.note}`;
+                cell.append(noteEl);
+              }
+            } else {
+              const empty = document.createElement('span');
+              empty.className = 'calendar-empty';
+              empty.textContent = entry?.note ? `💬 ${entry.note}` : 'タップで入力';
+              cell.append(empty);
+            }
+            cell.dataset.date = day.date;
+            if (selectedRequestDate === day.date) cell.classList.add('is-selected');
+            cell.addEventListener('pointerdown', (ev) => { lastRequestPointerType = ev.pointerType || 'mouse'; });
+            cell.addEventListener('mouseenter', () => { hoveredRequestDate = day.date; });
+            cell.addEventListener('focus', () => { selectedRequestDate = day.date; hoveredRequestDate = day.date; });
+            cell.addEventListener('click', () => {
+              selectedRequestDate = day.date;
+              hoveredRequestDate = day.date;
+              document.querySelectorAll('#request-calendar-body .request-calendar-cell.is-selected').forEach((el) => el.classList.remove('is-selected'));
+              cell.classList.add('is-selected');
+              if (lastRequestPointerType === 'touch' || window.matchMedia?.('(hover: none)').matches) {
+                openRequestDayEditor(day.date);
+              }
+            });
+            cell.addEventListener('dblclick', () => openRequestDayEditor(day.date));
+            row.append(cell);
+          }
+          body.append(row);
+        }
+      }
+
+      function applyBulkRequestTimesToEntries(entries, start, end) {
+        const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+        if (!validTime.test(start) || !validTime.test(end)) {
+          throw new Error('一括適用する開始・終了時刻を正しく入力してください。');
+        }
+        let appliedCount = 0;
+        const updatedEntries = entries.map((entry) => {
+          const hasRequest = Boolean(entry.preferredStart || entry.preferredEnd || String(entry.note || '').trim());
+          if (hasRequest) return entry;
+          appliedCount += 1;
+          return { ...entry, preferredStart: start, preferredEnd: end };
+        });
+        return { entries: updatedEntries, appliedCount };
+      }
+
+      function applyBulkRequestTimes() {
+        const rows = [...document.querySelectorAll('.request-row')];
+        const entries = rows.map((row) => ({
+          date: row.dataset.date,
+          preferredStart: row.querySelector('.preferredStart').value,
+          preferredEnd: row.querySelector('.preferredEnd').value,
+          note: row.querySelector('.request-note').value
+        }));
+        try {
+          const result = applyBulkRequestTimesToEntries(
+            entries,
+            $('#bulk-request-start').value,
+            $('#bulk-request-end').value
+          );
+          result.entries.forEach((entry, index) => {
+            rows[index].querySelector('.preferredStart').value = entry.preferredStart;
+            rows[index].querySelector('.preferredEnd').value = entry.preferredEnd;
+          });
+          renderRequestSubmissionCalendar();
+          showStatus(
+            $('#request-status'),
+            result.appliedCount
+              ? `${result.appliedCount}日分の空欄に入力しました。「希望を保存」を押すと保存されます。`
+              : '空欄の日がないため、変更はありません。'
+          );
+        } catch (error) {
+          showStatus($('#request-status'), error.message, true);
+        }
+      }
+
+      function setRequestSaveUiState(disabled, message, error = false) {
+        document.querySelectorAll('#save-requests, #save-requests-top').forEach((btn) => {
+          btn.disabled = disabled;
+        });
+        document.querySelectorAll('#request-status, #request-status-top').forEach((stat) => {
+          showStatus(stat, message, error);
+        });
+      }
+
+      function renderMonthPreference(pref) {
+        const volume = pref?.volumePreference || 'normal';
+        const message = pref?.message || '';
+        document.querySelectorAll('input[name="request-volume"]').forEach((radio) => {
+          radio.checked = radio.value === volume;
+        });
+        const messageEl = $('#request-month-message');
+        if (messageEl) messageEl.value = message;
+        const detailsEl = $('#request-month-preference');
+        if (detailsEl) detailsEl.open = volume !== 'normal' || Boolean(message);
+      }
+
+      async function loadRequests() {
+        const { staffId, month } = requireStaffAndStore(false);
+        const requestId = ++state.shiftRequestLoadId;
+        const requestKey = `${staffId}:${month}`;
+        const button = $('#save-requests');
+        button.disabled = true;
+        state.loadedShiftRequestKey = null;
+        setRequestSaveUiState(true, '読み込み中…');
+        try {
+          if (!state.storesLoaded) await loadStores();
+          const [entries, pref] = await Promise.all([
+            api(`/api/staff/${encodeURIComponent(staffId)}/shift-requests/${encodeURIComponent(month)}/intervals`),
+            api(`/api/staff/${encodeURIComponent(staffId)}/shift-requests/${encodeURIComponent(month)}/preference`)
+          ]);
+          if (requestId !== state.shiftRequestLoadId) return;
+          renderRequests(entries);
+          renderMonthPreference(pref);
+          state.loadedShiftRequestKey = requestKey;
+          setRequestSaveUiState(false, `${entries.length}日分の登録内容を読み込みました。`);
+        } catch (error) {
+          if (requestId !== state.shiftRequestLoadId) return;
+          $('#request-count').textContent = '未読込';
+          setRequestSaveUiState(true, `${month}の希望を読み込めませんでした: ${error.message}`, true);
+        }
+      }
+
+      async function saveRequests() {
+        const button = $('#save-requests');
+        let requestKey = null;
+        try {
+          const { staffId, month } = requireStaffAndStore(false);
+          requestKey = `${staffId}:${month}`;
+          if (state.loadedShiftRequestKey !== requestKey) {
+            throw new Error('現在のスタッフ・対象月の希望を読み込んでから保存してください。');
+          }
+          const entries = [...document.querySelectorAll('.request-row')].flatMap((row) => {
+            const primaryInterval = row.querySelector('.request-primary-interval');
+            const preferredStart = primaryInterval.querySelector('.preferredStart').value;
+            const preferredEnd = primaryInterval.querySelector('.preferredEnd').value;
+            const note = row.querySelector('.request-note').value.trim();
+            const storeInput = row.querySelector('.primary-preferred-store-id');
+            const additionalIntervals = [...row.querySelectorAll('.request-additional-interval')].map((interval) => ({
+              startInput: interval.querySelector('.preferredStart'),
+              endInput: interval.querySelector('.preferredEnd'),
+              storeInput: interval.querySelector('.additional-preferred-store-id')
+            }));
+            const entry = requestIntervalsEntryFromInputs(
+              row.dataset.date,
+              preferredStart,
+              preferredEnd,
+              note,
+              storeInput,
+              additionalIntervals
+            );
+            if (entry) entry.priority = row.querySelector('.request-priority')?.value || 'normal';
+            return entry ? [entry] : [];
+          });
+          setRequestSaveUiState(true, '保存中…');
+          await api(`/api/staff/${encodeURIComponent(staffId)}/shift-requests/${encodeURIComponent(month)}/intervals`, {
+            method: 'PUT', body: JSON.stringify({ entries })
+          });
+          const volumePreference = document.querySelector('input[name="request-volume"]:checked')?.value || 'normal';
+          const message = $('#request-month-message')?.value.trim() || '';
+          await api(`/api/staff/${encodeURIComponent(staffId)}/shift-requests/${encodeURIComponent(month)}/preference`, {
+            method: 'PUT', body: JSON.stringify({ volumePreference, message })
+          });
+          setRequestSaveUiState(false, `${entries.length}日分の希望を保存しました（今月の希望量も保存）。`);
+        } catch (error) {
+          setRequestSaveUiState(false, error.message, true);
+        } finally {
+          const isDisabled = !requestKey || state.loadedShiftRequestKey !== requestKey;
+          document.querySelectorAll('#save-requests, #save-requests-top').forEach((btn) => {
+            btn.disabled = isDisabled;
+          });
+        }
+      }
+
+      function addEmpty(list, message) {
+        list.replaceChildren();
+        const item = document.createElement('li');
+        item.className = 'empty';
+        item.textContent = message;
+        list.append(item);
+      }
+
+      async function loadTodayAttendance() {
+        const requestId = ++state.todayAttendanceRequestId;
+        const list = $('#today-attendance-list');
+        const status = $('#today-attendance-status');
+        const button = $('#refresh-today-attendance');
+        button.disabled = true;
+        showStatus(status, '読み込み中…');
+        try {
+          const records = await api('/api/staff/me/attendance/today');
+          if (!Array.isArray(records)) throw new Error('今日の勤怠データを確認できませんでした。');
+          if (requestId !== state.todayAttendanceRequestId) return;
+          if (records.length === 0) {
+            addEmpty(list, '有効な所属店舗がありません。');
+            showStatus(status, '表示できる所属店舗がありません。');
+            return;
+          }
+          const items = records.map((record) => {
+            const detail = record.status === 'not_clocked_in'
+              ? '未打刻'
+              : record.status === 'clocked_in'
+                ? `出勤中 · ${record.clockInLocalTime || '時刻不明'}`
+                : record.status === 'completed'
+                  ? `退勤済み · ${record.clockInLocalTime || '時刻不明'}〜${record.clockOutLocalTime || '時刻不明'}`
+                  : null;
+            if (!detail || !record.storeId || !record.storeName || !record.localDate) {
+              throw new Error('今日の勤怠データの形式が正しくありません。');
+            }
+            const item = document.createElement('li');
+            item.className = 'list-item';
+            const store = document.createElement('strong');
+            store.textContent = record.storeName;
+            const stateText = document.createElement('span');
+            stateText.textContent = `${record.localDate} · ${detail}`;
+            item.append(store, stateText);
+            return item;
+          });
+          list.replaceChildren(...items);
+          showStatus(status, `${records.length}店舗の今日の状態を表示しています。`);
+        } catch (error) {
+          if (requestId !== state.todayAttendanceRequestId) return;
+          addEmpty(list, '今日の勤怠を読み込めませんでした。更新して再度お試しください。');
+          showStatus(status, `今日の勤怠を読み込めませんでした: ${error.message}`, true);
+        } finally {
+          if (requestId === state.todayAttendanceRequestId) button.disabled = false;
+        }
+      }
+
+      async function loadAttendanceHistory() {
+        const month = monthInput.value || monthKey();
+        const requestId = ++state.attendanceHistoryRequestId;
+        const list = $('#attendance-history-list');
+        const status = $('#attendance-history-status');
+        const calendarWrap = $('#attendance-history-calendar-wrap');
+        list.setAttribute('aria-busy', 'true');
+        calendarWrap.setAttribute('aria-busy', 'true');
+        addEmpty(list, '読み込み中…');
+        renderAttendanceCalendarMessage('読み込み中…');
+        showStatus(status, '読み込み中…');
+        try {
+          const records = await api(`/api/staff/me/attendance?month=${encodeURIComponent(month)}`);
+          if (requestId !== state.attendanceHistoryRequestId) return;
+          if (!Array.isArray(records)) throw new Error('勤怠データの形式が正しくありません。');
+          if (records.length === 0) {
+            addEmpty(list, 'この月の勤怠はありません。');
+            renderAttendanceCalendar(month, records);
+            showStatus(status, `${month}の勤怠はありません。`);
+            return;
+          }
+          const items = records.map((record) => {
+            if (!Number.isInteger(record.attendanceId) || !record.storeName || !record.localDate || !record.clockInLocalTime || typeof record.qrUsed !== 'boolean' || !Number.isInteger(record.breakRevision) || record.breakRevision < 0 || !Array.isArray(record.breakIntervals) || record.breakIntervals.some((interval) => !Number.isInteger(interval.ordinal) || typeof interval.startLocalTime !== 'string' || typeof interval.endLocalTime !== 'string') || (record.clockOutAt !== null && !record.clockOutLocalTime) || (record.breakMinutes !== null && record.breakMinutes !== undefined && (!Number.isInteger(record.breakMinutes) || record.breakMinutes < 0)) || (record.memo !== null && record.memo !== undefined && (typeof record.memo !== 'string' || Array.from(record.memo).length > 500)) || (record.transportCost !== null && record.transportCost !== undefined && (typeof record.transportCost !== 'number' || !Number.isFinite(record.transportCost) || record.transportCost < 0))) {
+              throw new Error('勤怠データの形式が正しくありません。');
+            }
+            const item = document.createElement('li');
+            item.className = 'list-item attendance-history-item';
+            const heading = document.createElement('strong');
+            heading.textContent = `${record.localDate} · ${record.storeName}`;
+            const detail = document.createElement('span');
+            const clockOut = record.clockOutLocalTime || '退勤未記録';
+            const clockType = record.qrUsed ? 'QR打刻' : '通常打刻';
+            const breakDetail = record.breakMinutes === null || record.breakMinutes === undefined
+              ? '休憩 未指定'
+              : `休憩 ${record.breakMinutes}分`;
+            const breakTimes = record.breakIntervals.length
+              ? ` · ${record.breakIntervals.map((interval) => `${interval.startLocalTime}〜${interval.endLocalTime}`).join('、')}`
+              : (record.breakMinutes === null || record.breakMinutes === undefined ? '' : ' · 開始・終了時刻の記録なし');
+            const memoDetail = record.memo ? `メモ ${record.memo}` : 'メモなし';
+            const transportDetail = record.transportCost === null || record.transportCost === undefined
+              ? (record.clockOutAt === null ? '交通費 未確定' : '交通費 未記録')
+              : `交通費 ${new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 2 }).format(record.transportCost)}`;
+            detail.textContent = `出勤 ${record.clockInLocalTime} · 退勤 ${clockOut} · ${clockType} · ${breakDetail}${breakTimes} · ${transportDetail} · ${memoDetail}`;
+            item.append(heading, detail, attendanceTimeEditor(record));
+            if (record.clockOutAt !== null) {
+              item.append(attendanceBreakEditor(record), attendanceTransportCostEditor(record));
+            }
+            item.append(attendanceMemoEditor(record));
+            return item;
+          });
+          list.replaceChildren(...items);
+          renderAttendanceCalendar(month, records);
+          showStatus(status, `${month}の勤怠${records.length}件を表示しています。`);
+        } catch (error) {
+          if (requestId !== state.attendanceHistoryRequestId) return;
+          addEmpty(list, '勤怠を読み込めませんでした。対象月を確認して再度お試しください。');
+          showStatus(status, `勤怠を読み込めませんでした: ${error.message}`, true);
+          renderAttendanceCalendarMessage(`勤怠を読み込めませんでした: ${error.message}`, true);
+        } finally {
+          if (requestId === state.attendanceHistoryRequestId) {
+            list.setAttribute('aria-busy', 'false');
+            calendarWrap.setAttribute('aria-busy', 'false');
+          }
+        }
+      }
+
+      async function loadPayrollHistory() {
+        const month = monthInput.value || monthKey();
+        const requestId = ++state.payrollHistoryRequestId;
+        const list = $('#payroll-history-list');
+        const status = $('#payroll-history-status');
+        const calendarWrap = $('#payroll-history-calendar-wrap');
+        list.setAttribute('aria-busy', 'true');
+        calendarWrap.setAttribute('aria-busy', 'true');
+        addEmpty(list, '読み込み中…');
+        renderPayrollCalendarMessage('読み込み中…');
+        showStatus(status, '読み込み中…');
+        try {
+          const payroll = await api(`/api/staff/me/payroll?month=${encodeURIComponent(month)}`);
+          if (requestId !== state.payrollHistoryRequestId) return;
+          if (!payroll || payroll.targetMonth !== month || !Array.isArray(payroll.entries) || !Array.isArray(payroll.storeLocks)) {
+            throw new Error('給与明細データの形式が正しくありません。');
+          }
+          const locksByStore = new Map();
+          for (const store of payroll.storeLocks) {
+            if (typeof store.storeId !== 'string' || !store.storeId || typeof store.storeName !== 'string' || !store.storeName || typeof store.isLocked !== 'boolean' || locksByStore.has(store.storeId)) {
+              throw new Error('給与締め状態データの形式が正しくありません。');
+            }
+            locksByStore.set(store.storeId, store);
+          }
+          const lockSummary = payroll.storeLocks.length
+            ? `締め状態: ${payroll.storeLocks.map((store) => `${store.storeName} ${store.isLocked ? '締め済み' : '未締め'}`).join(' · ')}`
+            : '締め状態: 表示できる所属店舗はありません。';
+          if (state.payrollCalendarMonth !== month) state.payrollSelectedDate = null;
+          state.payrollCalendarMonth = month;
+          state.payrollEntries = payroll.entries;
+          if (payroll.entries.length === 0) {
+            addEmpty(list, `${month}の退勤済み給与明細はありません。`);
+            renderPayrollCalendar(month, []);
+            showStatus(status, `${month}の退勤済み給与明細はありません。 · ${lockSummary}`);
+            return;
+          }
+          const money = new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 });
+          const items = payroll.entries.map((entry) => {
+            if (!Number.isInteger(entry.attendanceId) || typeof entry.storeId !== 'string' || !entry.storeId || typeof entry.storeName !== 'string' || !entry.storeName || typeof entry.localDate !== 'string' || !entry.localDate.startsWith(`${month}-`) || typeof entry.clockInLocalTime !== 'string' || typeof entry.clockOutLocalTime !== 'string' || typeof entry.isLocked !== 'boolean' || locksByStore.get(entry.storeId)?.isLocked !== entry.isLocked || !['calculated', 'pending', 'archived'].includes(entry.status) || (entry.transportCost !== null && entry.transportCost !== undefined && (typeof entry.transportCost !== 'number' || !Number.isFinite(entry.transportCost) || entry.transportCost < 0)) || (entry.otherExpenseAmount !== null && entry.otherExpenseAmount !== undefined && (!Number.isSafeInteger(entry.otherExpenseAmount) || entry.otherExpenseAmount < 0)) || (entry.otherExpenseMemo !== null && entry.otherExpenseMemo !== undefined && (typeof entry.otherExpenseMemo !== 'string' || Array.from(entry.otherExpenseMemo).length > 500))) {
+              throw new Error('給与明細データの形式が正しくありません。');
+            }
+            const payrollFields = [entry.hourlyWage, entry.breakMinutes, entry.basePay, entry.nightPay, entry.overtimePay, entry.totalPay];
+            if (entry.status === 'calculated' && payrollFields.some((value) => typeof value !== 'number' || !Number.isFinite(value) || value < 0) || entry.status === 'calculated' && payrollFields.slice(2).some((value) => !Number.isSafeInteger(value))) {
+              throw new Error('計算済み給与の内訳が正しくありません。');
+            }
+            if (entry.status === 'archived' && (typeof entry.sourceLocked !== 'boolean' || payrollFields.slice(0, 2).some((value) => value !== null && (typeof value !== 'number' || !Number.isFinite(value) || value < 0)) || payrollFields.slice(2).some((value) => !Number.isSafeInteger(value) || value < 0) || entry.totalPay !== entry.basePay + entry.nightPay + entry.overtimePay)) {
+              throw new Error('移行時に保存された給与の形式が正しくありません。');
+            }
+            if (entry.status !== 'archived' && entry.sourceLocked !== null && entry.sourceLocked !== undefined) {
+              throw new Error('移行元の締め状態が正しくありません。');
+            }
+            if (entry.status === 'pending' && payrollFields.some((value) => value !== null)) {
+              throw new Error('未計算給与のデータ形式が正しくありません。');
+            }
+            const item = document.createElement('li');
+            item.className = 'list-item payroll-history-item';
+            const heading = document.createElement('strong');
+            heading.textContent = `${entry.localDate} · ${entry.storeName}`;
+            const hours = document.createElement('span');
+            hours.textContent = `勤務 ${entry.clockInLocalTime}〜${entry.clockOutLocalTime}`;
+            const lock = document.createElement('span');
+            lock.textContent = entry.isLocked ? '月次給与 締め済み' : '月次給与 未締め';
+            const labels = [heading, hours, lock];
+            if (entry.status === 'archived') {
+              const sourceLock = document.createElement('span');
+              sourceLock.textContent = `移行元の締め状態: ${entry.sourceLocked ? '締め済み' : '未締め'}`;
+              labels.push(sourceLock);
+            }
+            const pay = document.createElement('span');
+            pay.textContent = payrollEntryPayText(entry, money);
+            const transport = document.createElement('span');
+            transport.textContent = entry.transportCost === null || entry.transportCost === undefined
+              ? '交通費 未記録'
+              : `交通費 ${money.format(entry.transportCost)}`;
+            const otherExpense = document.createElement('span');
+            otherExpense.textContent = entry.otherExpenseAmount === null || entry.otherExpenseAmount === undefined
+              ? 'その他費用 未登録'
+              : `その他費用 ${money.format(entry.otherExpenseAmount)}`;
+            const expenseMemo = document.createElement('span');
+            expenseMemo.textContent = entry.otherExpenseMemo ? `費用メモ ${entry.otherExpenseMemo}` : '費用メモなし';
+            item.append(...labels, pay, transport, otherExpense, expenseMemo);
+            return item;
+          });
+          list.replaceChildren(...items);
+          renderPayrollCalendar(month, payroll.entries);
+          showStatus(status, `${month}の給与明細${payroll.entries.length}件を表示しています。 · ${lockSummary}`);
+        } catch (error) {
+          if (requestId !== state.payrollHistoryRequestId) return;
+          addEmpty(list, '給与明細を読み込めませんでした。対象月を確認して再度お試しください。');
+          showStatus(status, `給与明細を読み込めませんでした: ${error.message}`, true);
+          renderPayrollCalendarMessage(`給与明細を読み込めませんでした: ${error.message}`, true);
+        } finally {
+          if (requestId === state.payrollHistoryRequestId) {
+            list.setAttribute('aria-busy', 'false');
+            calendarWrap.setAttribute('aria-busy', 'false');
+          }
+        }
+      }
+
+      function setPayrollHistoryView(view) {
+        state.payrollHistoryView = view === 'calendar' ? 'calendar' : 'list';
+        const calendarVisible = state.payrollHistoryView === 'calendar';
+        document.querySelectorAll('[data-payroll-view]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.payrollView === state.payrollHistoryView));
+        });
+        $('#payroll-history-list-wrap').hidden = calendarVisible;
+        $('#payroll-history-calendar-wrap').hidden = !calendarVisible;
+      }
+
+      function payrollEntryPayText(entry, money) {
+        if (entry.status === 'archived') {
+          const wage = entry.hourlyWage === null ? '時給 未保存' : `時給 ${money.format(entry.hourlyWage)}`;
+          const breakTime = entry.breakMinutes === null ? '休憩 未保存' : `休憩 ${entry.breakMinutes}分`;
+          return `取込時に保存された給与 · ${wage} · ${breakTime} · 基本 ${money.format(entry.basePay)} · 深夜 ${money.format(entry.nightPay)} · 残業 ${money.format(entry.overtimePay)} · 給与小計 ${money.format(entry.totalPay)}`;
+        }
+        if (entry.status === 'calculated') {
+          return `時給 ${money.format(entry.hourlyWage)} · 休憩 ${entry.breakMinutes}分 · 基本 ${money.format(entry.basePay)} · 深夜 ${money.format(entry.nightPay)} · 残業 ${money.format(entry.overtimePay)} · 給与小計 ${money.format(entry.totalPay)}`;
+        }
+        return '給与計算待ち';
+      }
+
+      function renderPayrollCalendarMessage(message, error = false) {
+        const body = $('#payroll-history-calendar-body');
+        if (body) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 7;
+          cell.textContent = message;
+          if (error) cell.className = 'calendar-error';
+          row.append(cell);
+          body.replaceChildren(row);
+        }
+        const detail = $('#payroll-history-calendar-detail');
+        if (detail) addEmpty(detail, message);
+      }
+
+      function renderPayrollCalendar(month, entries) {
+        const [year, monthNumber] = month.split('-').map(Number);
+        const firstWeekday = new Date(year, monthNumber - 1, 1).getDay();
+        const cells = [...Array(firstWeekday).fill(null), ...monthDates(month).map(({ date }) => date)];
+        while (cells.length % 7 !== 0) cells.push(null);
+        const entriesByDate = new Map();
+        for (const entry of entries) {
+          const dayEntries = entriesByDate.get(entry.localDate) || [];
+          dayEntries.push(entry);
+          entriesByDate.set(entry.localDate, dayEntries);
+        }
+
+        const body = $('#payroll-history-calendar-body');
+        body.replaceChildren();
+        for (let start = 0; start < cells.length; start += 7) {
+          const row = document.createElement('tr');
+          for (const date of cells.slice(start, start + 7)) {
+            const cell = document.createElement('td');
+            if (!date) {
+              cell.className = 'calendar-padding';
+              cell.setAttribute('aria-hidden', 'true');
+              row.append(cell);
+              continue;
+            }
+            cell.dataset.date = date;
+            const dayEntries = entriesByDate.get(date) || [];
+            const selector = document.createElement('button');
+            selector.type = 'button';
+            selector.className = 'payroll-calendar-day-select';
+            selector.dataset.payrollDate = date;
+            selector.setAttribute('aria-pressed', String(state.payrollSelectedDate === date));
+            const dayNumber = document.createElement('span');
+            dayNumber.className = 'calendar-day-number attendance-calendar-day';
+            dayNumber.textContent = `${Number(date.slice(-2))}日`;
+            const dayTotal = document.createElement('span');
+            dayTotal.className = 'payroll-day-total';
+            const payableEntries = dayEntries.filter((entry) => entry.status === 'calculated' || entry.status === 'archived');
+            const pendingCount = dayEntries.filter((entry) => entry.status === 'pending').length;
+            const total = payableEntries.reduce((sum, entry) => sum + entry.totalPay, 0);
+            if (payableEntries.length === 0 && pendingCount > 0) {
+              dayTotal.textContent = '待ち';
+            } else if (payableEntries.length > 0) {
+              if (!Number.isSafeInteger(total)) throw new Error('日別給与の合計が表示可能な範囲を超えています。');
+              const formatted = new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 }).format(total);
+              dayTotal.textContent = formatted;
+            }
+            const count = document.createElement('span');
+            count.className = 'payroll-day-count';
+            const storeCount = new Set(dayEntries.map((entry) => entry.storeId)).size;
+            count.textContent = pendingCount > 0 && payableEntries.length > 0
+              ? '待ち'
+              : payableEntries.some((entry) => entry.status === 'archived') ? '取込分'
+                : storeCount > 1 ? `${storeCount}店` : '';
+            const summary = dayEntries.length === 0
+              ? '勤務なし'
+              : payableEntries.length === 0 ? '給与計算待ち'
+                : `${payableEntries.some((entry) => entry.status === 'archived') ? '取込時に保存された給与を含む ' : ''}${dayTotal.textContent}${pendingCount > 0 ? '、未計算分あり' : ''}`;
+            selector.setAttribute('aria-label', `${date}、${summary}${dayEntries.length ? `、${dayEntries.length}件` : ''}`);
+            selector.append(dayNumber);
+            if (dayEntries.length > 0) selector.append(dayTotal, count);
+            cell.append(selector);
+            row.append(cell);
+          }
+          body.append(row);
+        }
+        renderPayrollCalendarDetails(state.payrollSelectedDate, entries);
+      }
+
+      function renderPayrollCalendarDetails(selectedDate, entries) {
+        const list = $('#payroll-history-calendar-detail');
+        const heading = $('#payroll-calendar-detail-heading');
+        const selectedEntries = selectedDate ? entries.filter((entry) => entry.localDate === selectedDate) : [];
+        heading.textContent = selectedDate ? `${selectedDate}の日別内訳` : '日別内訳';
+        if (!selectedDate) {
+          addEmpty(list, '日付を選択してください。');
+          return;
+        }
+        if (selectedEntries.length === 0) {
+          addEmpty(list, `${selectedDate}の退勤済み勤務はありません。`);
+          return;
+        }
+        const money = new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 });
+        list.replaceChildren(...selectedEntries.map((entry) => {
+          const item = document.createElement('li');
+          item.className = 'list-item payroll-history-item';
+          const heading = document.createElement('strong');
+          heading.textContent = `${entry.storeName} · ${entry.clockInLocalTime}〜${entry.clockOutLocalTime}`;
+          const lock = document.createElement('span');
+          lock.textContent = entry.isLocked ? '月次給与 締め済み' : '月次給与 未締め';
+          const labels = [heading, lock];
+          if (entry.status === 'archived') {
+            const sourceLock = document.createElement('span');
+            sourceLock.textContent = `移行元の締め状態: ${entry.sourceLocked ? '締め済み' : '未締め'}`;
+            labels.push(sourceLock);
+          }
+          const pay = document.createElement('span');
+          pay.textContent = payrollEntryPayText(entry, money);
+          const transport = document.createElement('span');
+          transport.textContent = entry.transportCost === null || entry.transportCost === undefined
+            ? '交通費 未記録'
+            : `交通費 ${money.format(entry.transportCost)}`;
+          const expense = document.createElement('span');
+          expense.textContent = entry.otherExpenseAmount === null || entry.otherExpenseAmount === undefined
+            ? 'その他費用 未登録'
+            : `その他費用 ${money.format(entry.otherExpenseAmount)}`;
+          const expenseMemo = document.createElement('span');
+          expenseMemo.textContent = entry.otherExpenseMemo ? `費用メモ ${entry.otherExpenseMemo}` : '費用メモなし';
+          item.append(...labels, pay, transport, expense, expenseMemo);
+          return item;
+        }));
+      }
+
+      function attendanceTimeEditor(record) {
+        const details = document.createElement('details');
+        details.className = 'attendance-time-editor';
+        const summary = document.createElement('summary');
+        summary.textContent = '時刻を修正';
+        const form = document.createElement('form');
+        const fields = document.createElement('div');
+        fields.className = 'attendance-time-fields';
+
+        const clockInLabel = document.createElement('label');
+        clockInLabel.textContent = '出勤時刻';
+        const clockInInput = document.createElement('input');
+        clockInInput.type = 'time';
+        clockInInput.required = true;
+        clockInInput.value = record.clockInLocalTime.slice(0, 5);
+        clockInLabel.append(clockInInput);
+        fields.append(clockInLabel);
+
+        let clockOutInput = null;
+        if (record.clockOutAt !== null) {
+          const clockOutLabel = document.createElement('label');
+          clockOutLabel.textContent = '退勤時刻';
+          clockOutInput = document.createElement('input');
+          clockOutInput.type = 'time';
+          clockOutInput.required = true;
+          clockOutInput.value = record.clockOutLocalTime.slice(0, 5);
+          clockOutLabel.append(clockOutInput);
+          fields.append(clockOutLabel);
+        }
+
+        const save = document.createElement('button');
+        save.className = 'button secondary';
+        save.type = 'submit';
+        save.textContent = '時刻を保存';
+        const status = document.createElement('p');
+        status.className = 'status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        form.append(fields, save, status);
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const changes = {};
+          if (clockInInput.value !== record.clockInLocalTime.slice(0, 5)) {
+            changes.clockInLocalTime = clockInInput.value;
+          }
+          if (clockOutInput && clockOutInput.value !== record.clockOutLocalTime.slice(0, 5)) {
+            changes.clockOutLocalTime = clockOutInput.value;
+          }
+          if (Object.keys(changes).length === 0) {
+            showStatus(status, '変更する時刻を入力してください。', true);
+            return;
+          }
+          save.disabled = true;
+          showStatus(status, '保存中…');
+          try {
+            await api(`/api/staff/me/attendance/${encodeURIComponent(record.attendanceId)}/times`, {
+              method: 'PUT', body: JSON.stringify(changes)
+            });
+            await loadAttendanceHistory();
+            showStatus($('#attendance-history-status'), '勤怠の時刻を保存しました。');
+          } catch (error) {
+            showStatus(status, `時刻を修正できませんでした: ${error.message}`, true);
+            save.disabled = false;
+          }
+        });
+        details.append(summary, form);
+        return details;
+      }
+
+      function attendanceBreakEditor(record) {
+        const details = document.createElement('details');
+        details.className = 'attendance-break-editor';
+        const summary = document.createElement('summary');
+        summary.textContent = '休憩時間・開始終了を修正';
+        const form = document.createElement('form');
+        const label = document.createElement('label');
+        label.textContent = '休憩合計（分）';
+        const input = document.createElement('input');
+        input.className = 'attendance-break-minutes';
+        input.type = 'number';
+        input.min = '0';
+        input.max = '1440';
+        input.step = '1';
+        input.required = true;
+        input.value = Number.isInteger(record.breakMinutes) ? String(record.breakMinutes) : '';
+        label.append(input);
+        const intervalList = document.createElement('div');
+        intervalList.className = 'attendance-break-intervals';
+        intervalList.setAttribute('aria-label', '休憩の開始・終了時刻');
+        const note = document.createElement('p');
+        note.className = 'attendance-break-note';
+        note.textContent = (Array.isArray(record.breakIntervals) && record.breakIntervals.length)
+          ? '休憩ごとの時刻を保存済みです。合計分数は入力した時刻から更新されます。'
+          : '現在は合計分数だけが保存されています。過去の開始・終了時刻は推測せず、必要な場合だけ追加してください。';
+        function minutesFromLocalValue(value) {
+          const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+          if (!match) return null;
+          return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5])) / 60000;
+        }
+        function updateTotalFromIntervals() {
+          const rows = [...intervalList.querySelectorAll('.attendance-break-interval')];
+          if (!rows.length) return;
+          const durations = rows.map((row) => {
+            const start = minutesFromLocalValue(row.querySelector('.break-interval-start').value);
+            const end = minutesFromLocalValue(row.querySelector('.break-interval-end').value);
+            return start === null || end === null || end <= start ? null : end - start;
+          });
+          if (durations.every(Number.isInteger)) input.value = String(durations.reduce((sum, value) => sum + value, 0));
+        }
+        function addInterval(interval = {}) {
+          const row = document.createElement('div');
+          row.className = 'attendance-break-interval';
+          const startLabel = document.createElement('label');
+          startLabel.textContent = '開始';
+          const start = document.createElement('input');
+          start.type = 'datetime-local'; start.step = '60'; start.className = 'break-interval-start';
+          start.value = interval.startLocalTime || '';
+          startLabel.append(start);
+          const endLabel = document.createElement('label');
+          endLabel.textContent = '終了';
+          const end = document.createElement('input');
+          end.type = 'datetime-local'; end.step = '60'; end.className = 'break-interval-end';
+          end.value = interval.endLocalTime || '';
+          endLabel.append(end);
+          const remove = document.createElement('button');
+          remove.type = 'button'; remove.className = 'button secondary'; remove.textContent = '削除';
+          remove.setAttribute('aria-label', 'この休憩時間を削除');
+          remove.addEventListener('click', () => { row.remove(); updateTotalFromIntervals(); });
+          start.addEventListener('input', updateTotalFromIntervals);
+          end.addEventListener('input', updateTotalFromIntervals);
+          row.append(startLabel, endLabel, remove);
+          intervalList.append(row);
+        }
+        const savedIntervals = Array.isArray(record.breakIntervals) ? record.breakIntervals : [];
+        savedIntervals.forEach(addInterval);
+        const add = document.createElement('button');
+        add.type = 'button'; add.className = 'button secondary'; add.textContent = '休憩時間を追加';
+        add.addEventListener('click', () => addInterval());
+        const save = document.createElement('button');
+        save.className = 'button secondary';
+        save.type = 'submit';
+        save.textContent = '休憩分数と時刻を保存';
+        const status = document.createElement('p');
+        status.className = 'status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        const reload = document.createElement('button');
+        reload.type = 'button'; reload.className = 'button secondary attendance-break-reload';
+        reload.textContent = '最新の勤怠を読み直す'; reload.hidden = true;
+        reload.addEventListener('click', () => loadAttendanceHistory());
+        form.append(label, note, intervalList, add, save, reload, status);
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const minutes = Number(input.value);
+          if (!input.value || !Number.isInteger(minutes) || minutes < 0 || minutes > 1440) {
+            showStatus(status, '休憩時間は0〜1440分の整数で入力してください。', true);
+            return;
+          }
+          const rows = [...intervalList.querySelectorAll('.attendance-break-interval')];
+          const intervals = [];
+          let total = 0;
+          for (const row of rows) {
+            const startLocalTime = row.querySelector('.break-interval-start').value;
+            const endLocalTime = row.querySelector('.break-interval-end').value;
+            const start = minutesFromLocalValue(startLocalTime);
+            const end = minutesFromLocalValue(endLocalTime);
+            if (!startLocalTime || !endLocalTime || start === null || end === null || end <= start) {
+              showStatus(status, '休憩の開始・終了を正しく入力してください。', true);
+              return;
+            }
+            total += end - start;
+            intervals.push({ startLocalTime, endLocalTime });
+          }
+          intervals.sort((left, right) => left.startLocalTime.localeCompare(right.startLocalTime));
+          if (rows.length && total !== minutes) {
+            showStatus(status, '休憩の開始・終了の合計と休憩分数を一致させてください。', true);
+            return;
+          }
+          for (let index = 1; index < intervals.length; index += 1) {
+            if (intervals[index].startLocalTime < intervals[index - 1].endLocalTime) {
+              showStatus(status, '休憩時間が重複しています。時刻を確認してください。', true);
+              return;
+            }
+          }
+          save.disabled = true;
+          reload.hidden = true;
+          showStatus(status, '保存中…');
+          try {
+            await api(`/api/staff/me/attendance/${encodeURIComponent(record.attendanceId)}/break-intervals`, {
+              method: 'PUT', body: JSON.stringify({
+                expectedBreakRevision: Number.isInteger(record.breakRevision) ? record.breakRevision : 0,
+                breakMinutes: minutes,
+                breakIntervals: intervals,
+              })
+            });
+            await loadAttendanceHistory();
+            showStatus($('#attendance-history-status'), '休憩分数と時刻を保存しました。');
+          } catch (error) {
+            showStatus(status, error.status === 409
+              ? '別の画面で勤怠が更新されています。入力内容を確認してから最新の勤怠を読み直してください。'
+              : `休憩時間を修正できませんでした: ${error.message}`, true);
+            reload.hidden = error.status !== 409;
+            save.disabled = false;
+          }
+        });
+        details.append(summary, form);
+        return details;
+      }
+
+      function attendanceMemoEditor(record) {
+        const details = document.createElement('details');
+        details.className = 'attendance-memo-editor';
+        const summary = document.createElement('summary');
+        summary.textContent = 'メモを修正';
+        const form = document.createElement('form');
+        const label = document.createElement('label');
+        label.textContent = '勤怠メモ（500文字まで）';
+        const input = document.createElement('textarea');
+        input.maxLength = 1000;
+        input.value = record.memo || '';
+        label.append(input);
+        const save = document.createElement('button');
+        save.className = 'button secondary';
+        save.type = 'submit';
+        save.textContent = 'メモを保存';
+        const status = document.createElement('p');
+        status.className = 'status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        form.append(label, save, status);
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const memo = input.value.trim();
+          if (Array.from(memo).length > 500) {
+            showStatus(status, 'メモは500文字以内で入力してください。', true);
+            return;
+          }
+          if (memo === (record.memo || '')) {
+            showStatus(status, '変更するメモを入力してください。', true);
+            return;
+          }
+          save.disabled = true;
+          showStatus(status, '保存中…');
+          try {
+            await api(`/api/staff/me/attendance/${encodeURIComponent(record.attendanceId)}/memo`, {
+              method: 'PUT', body: JSON.stringify({ memo })
+            });
+            await loadAttendanceHistory();
+            showStatus($('#attendance-history-status'), 'メモを保存しました。');
+          } catch (error) {
+            showStatus(status, `メモを修正できませんでした: ${error.message}`, true);
+            save.disabled = false;
+          }
+        });
+        details.append(summary, form);
+        return details;
+      }
+
+      function attendanceTransportCostEditor(record) {
+        const details = document.createElement('details');
+        details.className = 'attendance-transport-cost-editor';
+        const summary = document.createElement('summary');
+        summary.textContent = '交通費を修正';
+        const form = document.createElement('form');
+        const label = document.createElement('label');
+        label.textContent = 'この日の交通費（円）';
+        const input = document.createElement('input');
+        input.className = 'attendance-transport-cost';
+        input.type = 'number';
+        input.min = '0';
+        input.step = 'any';
+        input.required = true;
+        input.value = typeof record.transportCost === 'number' ? String(record.transportCost) : '';
+        label.append(input);
+        const save = document.createElement('button');
+        save.className = 'button secondary';
+        save.type = 'submit';
+        save.textContent = '交通費を保存';
+        const status = document.createElement('p');
+        status.className = 'status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        form.append(label, save, status);
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const transportCost = Number(input.value);
+          if (!input.value || !Number.isInteger(transportCost) || transportCost < 0 || transportCost > 100000) {
+            showStatus(status, '交通費は0円以上の数値で入力してください。', true);
+            return;
+          }
+          if (record.transportCost !== null && record.transportCost !== undefined && transportCost === record.transportCost) {
+            showStatus(status, '変更する交通費を入力してください。', true);
+            return;
+          }
+          save.disabled = true;
+          showStatus(status, '保存中…');
+          try {
+            await api(`/api/staff/me/attendance/${encodeURIComponent(record.attendanceId)}/transport-cost`, {
+              method: 'PUT', body: JSON.stringify({ transportCost })
+            });
+            await loadAttendanceHistory();
+            showStatus($('#attendance-history-status'), '交通費を保存しました。');
+          } catch (error) {
+            showStatus(status, `交通費を修正できませんでした: ${error.message}`, true);
+            save.disabled = false;
+          }
+        });
+        details.append(summary, form);
+        return details;
+      }
+
+      async function loadAttendanceCorrectionStores() {
+        if (state.attendanceStoresLoaded || state.attendanceStoresLoading) return;
+        state.attendanceStoresLoading = true;
+        const select = $('#missed-clock-in-store');
+        const button = $('#missed-clock-in-submit');
+        const status = $('#missed-clock-in-status');
+        button.disabled = true;
+        try {
+          const stores = await api('/api/attendance/clock-in/stores');
+          if (!Array.isArray(stores)) throw new Error('所属店舗データの形式が正しくありません。');
+          select.replaceChildren();
+          if (stores.length === 0) {
+            select.append(new Option('有効な所属店舗がありません', ''));
+            showStatus(status, '出勤時刻を登録できる所属店舗がありません。');
+          } else {
+            select.append(new Option(stores.length === 1 ? '勤務店舗' : '店舗を選択', ''));
+            for (const store of stores) {
+              const option = new Option(store.name, store.storeId);
+              select.append(option);
+            }
+            if (stores.length === 1) select.value = stores[0].storeId;
+            button.disabled = false;
+            showStatus(status, '店舗の現地時刻で入力します。');
+          }
+          state.attendanceStoresLoaded = true;
+        } catch (error) {
+          select.replaceChildren(new Option('所属店舗を読み込めません', ''));
+          showStatus(status, `所属店舗を読み込めませんでした: ${error.message}`, true);
+        } finally {
+          state.attendanceStoresLoading = false;
+        }
+      }
+
+      async function submitMissedClockIn() {
+        const select = $('#missed-clock-in-store');
+        const timeInput = $('#missed-clock-in-time');
+        const clockOutInput = $('#missed-clock-out-time');
+        const button = $('#missed-clock-in-submit');
+        const status = $('#missed-clock-in-status');
+        if (!select.value || !timeInput.value) {
+          showStatus(status, '勤務店舗と本来の出勤時刻を入力してください。', true);
+          return;
+        }
+        button.disabled = true;
+        showStatus(status, '出勤時刻を記録しています…');
+        try {
+          const body = { storeId: select.value, clockInLocalTime: timeInput.value };
+          if (clockOutInput.value) body.clockOutLocalTime = clockOutInput.value;
+          const created = await api('/api/staff/me/attendance/missed-clock-in', {
+            method: 'POST',
+            body: JSON.stringify(body)
+          });
+          if (created?.localDate) monthInput.value = created.localDate.slice(0, 7);
+          timeInput.value = '';
+          clockOutInput.value = '';
+          await Promise.all([loadAttendanceHistory(), loadTodayAttendance()]);
+          showStatus(status, created?.clockOutAt === null
+            ? '出勤時刻を記録しました。退勤は通常の打刻画面で行ってください。'
+            : '出勤・退勤時刻を記録しました。');
+        } catch (error) {
+          showStatus(status, `出勤時刻を記録できませんでした: ${error.message}`, true);
+        } finally {
+          button.disabled = state.attendanceStoresLoaded === false;
+        }
+      }
+
+      function renderAttendanceCalendarMessage(message, error = false) {
+        const body = $('#attendance-history-calendar-body');
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 7;
+        cell.textContent = message;
+        if (error) cell.className = 'calendar-error';
+        row.append(cell);
+        body.replaceChildren(row);
+      }
+
+      function renderAttendanceCalendar(month, records) {
+        const [year, monthNumber] = month.split('-').map(Number);
+        const firstWeekday = new Date(year, monthNumber - 1, 1).getDay();
+        const cells = [...Array(firstWeekday).fill(null), ...monthDates(month).map(({ date }) => date)];
+        while (cells.length % 7 !== 0) cells.push(null);
+
+        const recordsByDate = new Map();
+        for (const record of records) {
+          const dayRecords = recordsByDate.get(record.localDate) || [];
+          dayRecords.push(record);
+          recordsByDate.set(record.localDate, dayRecords);
+        }
+
+        const body = $('#attendance-history-calendar-body');
+        const weeks = [];
+        for (let start = 0; start < cells.length; start += 7) {
+          const row = document.createElement('tr');
+          for (const date of cells.slice(start, start + 7)) {
+            const cell = document.createElement('td');
+            if (!date) {
+              cell.className = 'calendar-padding';
+              cell.setAttribute('aria-hidden', 'true');
+              row.append(cell);
+              continue;
+            }
+
+            cell.dataset.date = date;
+            const day = document.createElement('time');
+            day.className = 'calendar-day-number attendance-calendar-day';
+            day.dateTime = date;
+            day.textContent = `${Number(date.slice(-2))}日`;
+            cell.append(day);
+
+            const dayRecords = recordsByDate.get(date) || [];
+            if (dayRecords.length === 0) {
+              const empty = document.createElement('span');
+              empty.className = 'attendance-calendar-empty';
+              empty.textContent = '打刻なし';
+              cell.append(empty);
+            } else {
+              const entries = document.createElement('ul');
+              entries.className = 'attendance-calendar-list';
+              for (const record of dayRecords) {
+                const entry = document.createElement('li');
+                entry.className = 'attendance-calendar-entry';
+                const store = document.createElement('strong');
+                store.className = 'attendance-calendar-store';
+                store.textContent = record.storeName;
+                const clockIn = document.createElement('span');
+                clockIn.className = 'attendance-calendar-detail';
+                clockIn.textContent = `出 ${record.clockInLocalTime.slice(0, 5)}`;
+                const clockOut = document.createElement('span');
+                clockOut.className = 'attendance-calendar-detail';
+                clockOut.textContent = `退 ${record.clockOutLocalTime ? record.clockOutLocalTime.slice(0, 5) : '未記録'}`;
+                const source = document.createElement('span');
+                source.className = 'attendance-calendar-source';
+                source.textContent = record.qrUsed ? 'QR打刻' : '通常打刻';
+                entry.append(store, clockIn, clockOut, source);
+                entries.append(entry);
+              }
+              cell.append(entries);
+            }
+            row.append(cell);
+          }
+          weeks.push(row);
+        }
+        body.replaceChildren(...weeks);
+      }
+
+      function setAttendanceHistoryView(view) {
+        const calendarVisible = view === 'calendar';
+        document.querySelectorAll('[data-attendance-view]').forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.attendanceView === view));
+        });
+        $('#attendance-history-list-wrap').hidden = calendarVisible;
+        $('#attendance-history-calendar-wrap').hidden = !calendarVisible;
+      }
+
+      function shiftItem(shift, showName = false, storeName = '') {
+        const item = document.createElement('li');
+        item.className = 'list-item';
+        const date = document.createElement('strong');
+        date.textContent = `${shift.date}${showName ? ` · ${shift.staffName}` : ''}${storeName ? ` · ${storeName}` : ''}`;
+        const time = document.createElement('span');
+        time.textContent = `${shift.startTime}〜${shift.endTime}`;
+        item.append(date, time);
+        return item;
+      }
+
+      function teamRequestCalendarWeeks(month, requests) {
+        const [year, monthNumber] = month.split('-').map(Number);
+        const dayCount = new Date(year, monthNumber, 0).getDate();
+        const cells = Array(new Date(year, monthNumber - 1, 1).getDay()).fill(null);
+        const requestsByDate = new Map();
+        for (const request of requests) {
+          if (!requestsByDate.has(request.date)) requestsByDate.set(request.date, []);
+          requestsByDate.get(request.date).push(request);
+        }
+        for (let day = 1; day <= dayCount; day += 1) {
+          const date = `${month}-${String(day).padStart(2, '0')}`;
+          cells.push({ date, requests: requestsByDate.get(date) || [] });
+        }
+        while (cells.length % 7) cells.push(null);
+        return Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
+      }
+
+      function confirmedShiftCalendarWeeks(month, shifts) {
+        const [year, monthNumber] = month.split('-').map(Number);
+        const dayCount = new Date(year, monthNumber, 0).getDate();
+        const cells = Array(new Date(year, monthNumber - 1, 1).getDay()).fill(null);
+        const shiftsByDate = new Map();
+        for (const shift of shifts) {
+          if (!shift.date.startsWith(`${month}-`)) continue;
+          if (!shiftsByDate.has(shift.date)) shiftsByDate.set(shift.date, []);
+          shiftsByDate.get(shift.date).push(shift);
+        }
+        for (let day = 1; day <= dayCount; day += 1) {
+          const date = `${month}-${String(day).padStart(2, '0')}`;
+          const dayShifts = (shiftsByDate.get(date) || []).slice().sort((a, b) => a.startTime.localeCompare(b.startTime));
+          cells.push({ date, shifts: dayShifts });
+        }
+        while (cells.length % 7) cells.push(null);
+        return Array.from({ length: cells.length / 7 }, (_, index) => cells.slice(index * 7, index * 7 + 7));
+      }
+
+      function renderConfirmedShiftCalendar(body, status, month, shifts, showStaffName) {
+        body.replaceChildren();
+        const monthShifts = shifts.filter((shift) => shift.date.startsWith(`${month}-`));
+        for (const week of confirmedShiftCalendarWeeks(month, monthShifts)) {
+          const row = document.createElement('tr');
+          for (const day of week) {
+            const cell = document.createElement('td');
+            if (!day) {
+              cell.className = 'calendar-padding';
+              cell.setAttribute('aria-hidden', 'true');
+              row.append(cell);
+              continue;
+            }
+            cell.dataset = cell.dataset || {};
+            cell.dataset.shiftDate = day.date;
+            cell.setAttribute('data-shift-date', day.date);
+            cell.tabIndex = 0;
+            cell.setAttribute('role', 'button');
+            cell.setAttribute('aria-label', `${day.date}のシフト詳細とガントチャートを表示`);
+            const date = document.createElement('time');
+            date.dateTime = day.date;
+            date.className = 'calendar-day-number';
+            date.textContent = String(Number(day.date.slice(-2)));
+            cell.append(date);
+            if (day.shifts.length) {
+              const entries = document.createElement('ul');
+              entries.className = 'calendar-shift-list';
+              for (const shift of day.shifts) {
+                const entry = document.createElement('li');
+                entry.className = 'calendar-shift-entry';
+                const time = document.createElement('span');
+                time.textContent = `${shift.startTime}〜${shift.endTime}`;
+                const labels = [];
+                if (showStaffName && shift.staffName) labels.push(shift.staffName);
+                if (shift.storeName) labels.push(shift.storeName);
+                entry.append(time);
+                if (labels.length) {
+                  const details = document.createElement('small');
+                  details.textContent = labels.join(' · ');
+                  if (shift.storeName || shift.storeId) {
+                    const colors = storeBadgeColors(shift.storeId || shift.storeName);
+                    details.className = 'store-badge';
+                    details.style.background = colors.bg;
+                    details.style.color = colors.fg;
+                    details.style.borderColor = colors.border;
+                  }
+                  entry.append(details);
+                }
+                entries.append(entry);
+              }
+              cell.append(entries);
+            }
+            row.append(cell);
+          }
+          body.append(row);
+        }
+        const calendar = body.closest('table');
+        if (calendar) calendar.setAttribute('aria-label', `${month} 確定シフトカレンダー`);
+        showStatus(status, monthShifts.length ? `${monthShifts.length}件の確定シフトを表示しています。` : 'この月の確定シフトはありません。');
+      }
+
+      function renderConfirmedShiftCalendarError(body, status, message) {
+        body.replaceChildren();
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 7;
+        cell.className = 'calendar-error';
+        cell.textContent = message;
+        row.append(cell);
+        body.append(row);
+        showStatus(status, message, true);
+      }
+
+      function renderTeamDayGantt(container, targetDate, shifts) {
+        container.replaceChildren();
+        if (!shifts || !shifts.length) {
+          const empty = document.createElement('p');
+          empty.className = 'gantt-empty';
+          empty.textContent = `${targetDate} の確定シフトはありません。`;
+          container.append(empty);
+          return;
+        }
+        const block = document.createElement('div');
+        block.className = 'gantt-day-block';
+
+        const scale = document.createElement('div');
+        scale.className = 'gantt-time-scale';
+        const hours = ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'];
+        for (const h of hours) {
+          const mark = document.createElement('span');
+          const [hh, mm] = h.split(':').map(Number);
+          const percent = ((hh * 60 + mm) / 1440) * 100;
+          mark.style.left = `${percent}%`;
+          mark.textContent = h;
+          scale.append(mark);
+        }
+        block.append(scale);
+
+        const rows = document.createElement('div');
+        rows.className = 'gantt-staff-rows';
+
+        const staffMap = new Map();
+        for (const s of shifts) {
+          const key = s.staffId || s.staffName || 'スタッフ';
+          const list = staffMap.get(key) || [];
+          list.push(s);
+          staffMap.set(key, list);
+        }
+
+        for (const [staffKey, staffShifts] of staffMap.entries()) {
+          const row = document.createElement('div');
+          row.className = 'gantt-staff-row';
+
+          const label = document.createElement('div');
+          label.className = 'gantt-staff-name';
+          label.textContent = staffShifts[0].staffName || staffKey;
+          label.title = staffShifts[0].staffName || staffKey;
+          row.append(label);
+
+          const track = document.createElement('div');
+          track.className = 'gantt-timeline-track';
+
+          for (const s of staffShifts) {
+            const bar = document.createElement('div');
+            bar.className = 'gantt-shift-pill';
+            const [sh, sm] = (s.startTime || '00:00').split(':').map(Number);
+            const [eh, em] = (s.endTime || '24:00').split(':').map(Number);
+            const startMin = sh * 60 + sm;
+            const endMin = eh * 60 + em;
+            const left = (startMin / 1440) * 100;
+            const width = Math.max(1, ((endMin - startMin) / 1440) * 100);
+            bar.style.left = `${left}%`;
+            bar.style.width = `${width}%`;
+            bar.textContent = `${s.startTime}〜${s.endTime}`;
+            bar.title = `${s.staffName || ''} (${s.startTime}〜${s.endTime}) ${s.storeName || ''}`.trim();
+
+            const colors = storeBadgeColors(s.storeId || s.storeName);
+            bar.style.background = colors.bg;
+            bar.style.color = colors.fg;
+            bar.style.borderColor = colors.border;
+            track.append(bar);
+          }
+          row.append(track);
+          rows.append(row);
+        }
+        block.append(rows);
+        container.append(block);
+      }
+
+      function renderTeamMonthGantt(container, month, shifts) {
+        container.replaceChildren();
+        const monthShifts = (shifts || []).filter((s) => s.date && s.date.startsWith(`${month}-`));
+        if (!monthShifts.length) {
+          const empty = document.createElement('p');
+          empty.className = 'gantt-empty';
+          empty.textContent = `${month} の確定シフトはありません。`;
+          container.append(empty);
+          return;
+        }
+        const shiftsByDate = new Map();
+        for (const s of monthShifts) {
+          const list = shiftsByDate.get(s.date) || [];
+          list.push(s);
+          shiftsByDate.set(s.date, list);
+        }
+        const sortedDates = Array.from(shiftsByDate.keys()).sort();
+        const dayLabels = new Map(monthDates(month).map(({ date, label }) => [date, label.replace(' (', '（').replace(')', '）')]));
+        for (const d of sortedDates) {
+          const dayWrap = document.createElement('div');
+          dayWrap.className = 'gantt-day-block gantt-month-day';
+          const title = document.createElement('h4');
+          title.className = 'gantt-day-title';
+          title.textContent = dayLabels.get(d) || d;
+          title.title = d;
+          dayWrap.append(title);
+          const dayContent = document.createElement('div');
+          dayContent.className = 'gantt-month-day-content';
+          renderTeamDayGantt(dayContent, d, shiftsByDate.get(d));
+          dayWrap.append(dayContent);
+          container.append(dayWrap);
+        }
+      }
+
+      function normalizeMonthInputValue(value, fallback) {
+        return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || '').trim()) ? String(value).trim() : fallback;
+      }
+
+      function setConfirmedShiftView(scope, mode) {
+        if (!['mine', 'team'].includes(scope) || !['list', 'calendar', 'day', 'gantt'].includes(mode) || (scope === 'mine' && (mode === 'day' || mode === 'gantt'))) return;
+        const prefix = scope === 'mine' ? 'my' : 'team';
+        $(`#${prefix}-shift-list-wrap`).hidden = !['list', 'day'].includes(mode);
+        $(`#${prefix}-shift-calendar-wrap`).hidden = mode !== 'calendar';
+        if (scope === 'team') {
+          const dayFilter = $('#team-shift-day-filter');
+          const dayWrap = $('#team-shift-day-wrap');
+          const monthWrap = $('#team-shift-month-wrap');
+          const dayInput = $('#team-shift-day');
+          const monthFilterInput = $('#team-shift-month');
+          dayFilter.hidden = !['day', 'gantt'].includes(mode);
+          dayWrap.hidden = mode !== 'day';
+          monthWrap.hidden = mode !== 'gantt';
+          if (mode === 'gantt') {
+            monthFilterInput.value = normalizeMonthInputValue(monthInput.value, monthKey());
+          } else if (mode === 'day') {
+            const activeMonth = normalizeMonthInputValue(monthInput.value, monthKey());
+            const saved = state.teamShiftSelectedDate;
+            const nextDate = (saved && saved.startsWith(activeMonth)) ? saved : `${activeMonth}-01`;
+            dayInput.value = nextDate;
+            state.teamShiftSelectedDate = nextDate;
+          }
+          const ganttWrap = $('#team-shift-gantt-wrap');
+          if (ganttWrap) ganttWrap.hidden = mode !== 'gantt';
+          const dayGantt = $('#team-calendar-day-gantt');
+          if (dayGantt && mode !== 'calendar') dayGantt.hidden = true;
+        }
+        document.querySelectorAll(`[data-shift-view="${scope}"]`).forEach((button) => {
+          button.setAttribute('aria-pressed', String(button.dataset.shiftMode === mode));
+        });
+      }
+
+      function renderTeamRequestCalendarMessage(message, error = false) {
+        const body = $('#team-request-calendar-body');
+        body.replaceChildren();
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 7;
+        cell.textContent = message;
+        row.append(cell);
+        body.append(row);
+        showStatus($('#team-request-calendar-status'), message, error);
+      }
+
+      function renderTeamRequestCalendar(month, requests) {
+        const body = $('#team-request-calendar-body');
+        $('#team-request-calendar').setAttribute('aria-label', `${month} 閲覧できる希望カレンダー`);
+        body.replaceChildren();
+        for (const week of teamRequestCalendarWeeks(month, requests)) {
+          const row = document.createElement('tr');
+          for (const day of week) {
+            const cell = document.createElement('td');
+            if (!day) {
+              cell.className = 'calendar-padding';
+              cell.setAttribute('aria-hidden', 'true');
+              row.append(cell);
+              continue;
+            }
+            cell.dataset = cell.dataset || {};
+            cell.dataset.shiftDate = day.date;
+            cell.setAttribute('data-shift-date', day.date);
+            cell.tabIndex = 0;
+            cell.setAttribute('role', 'button');
+            cell.setAttribute('aria-label', `${day.date}のシフト詳細とガントチャートを表示`);
+            const date = document.createElement('time');
+            date.dateTime = day.date;
+            date.className = 'calendar-day-number';
+            date.textContent = String(Number(day.date.slice(-2)));
+            cell.append(date);
+            const entries = document.createElement('ul');
+            entries.className = 'calendar-request-list';
+            if (!day.requests.length) {
+              const empty = document.createElement('li');
+              empty.className = 'calendar-empty';
+              empty.textContent = '希望なし';
+              entries.append(empty);
+            } else {
+              for (const request of day.requests) {
+                const item = document.createElement('li');
+                const name = document.createElement('strong');
+                name.textContent = request.staffName;
+                const time = document.createElement('span');
+                time.textContent = `${request.preferredStart}〜${request.preferredEnd}`;
+                const visibility = document.createElement('small');
+                visibility.className = 'calendar-visibility';
+                visibility.textContent = request.visibility === 'admin_only' ? '管理者限定' : '公開';
+                item.append(name, time, visibility);
+                entries.append(item);
+              }
+            }
+            cell.append(entries);
+            row.append(cell);
+          }
+          body.append(row);
+        }
+        showStatus(
+          $('#team-request-calendar-status'),
+          requests.length ? `${requests.length}件の希望を表示しています。` : 'この月に閲覧できる希望はありません。'
+        );
+      }
+
+      async function loadMyShifts() {
+        const month = monthInput.value || monthKey();
+        const requestId = ++state.shiftRequestIds.mine;
+        const list = $('#my-shifts');
+        const calendarWrap = $('#my-shift-calendar-wrap');
+        const calendarBody = $('#my-shift-calendar-body');
+        const calendarStatus = $('#my-shift-calendar-status');
+        addEmpty(list, '読み込み中…');
+        calendarWrap.setAttribute('aria-busy', 'true');
+        showStatus(calendarStatus, '読み込み中…');
+        try {
+          const mine = await api(`/api/staff/me/shifts?month=${encodeURIComponent(month)}`);
+          if (requestId !== state.shiftRequestIds.mine) return;
+          if (!mine.length) addEmpty(list, 'この月の確定シフトはありません。');
+          else list.replaceChildren(...mine.map((shift) => shiftItem(shift, false, shift.storeName)));
+          renderConfirmedShiftCalendar(calendarBody, calendarStatus, month, mine, false);
+        } catch (error) {
+          if (requestId !== state.shiftRequestIds.mine) return;
+          const message = `確定シフトを読み込めませんでした: ${error.message}`;
+          addEmpty(list, message);
+          renderConfirmedShiftCalendarError(calendarBody, calendarStatus, message);
+        } finally {
+          if (requestId === state.shiftRequestIds.mine) calendarWrap.setAttribute('aria-busy', 'false');
+        }
+      }
+
+      async function loadCalendarLinkStatus() {
+        const status = $('#calendar-sync-status');
+        const connectButton = $('#calendar-connect');
+        const syncButton = $('#calendar-sync-button');
+        try {
+          const calendar = await api('/api/staff/me/calendar');
+          if (!calendar.configured) {
+            showStatus(status, 'Googleカレンダー連携はまだ設定されていません。管理者へお問い合わせください。');
+            connectButton.hidden = true;
+            syncButton.hidden = true;
+          } else if (!calendar.linked) {
+            showStatus(status, 'Googleアカウントを連携すると、選択月の確定シフトを同期できます。');
+            connectButton.hidden = false;
+            syncButton.hidden = true;
+          } else {
+            showStatus(status, 'Googleアカウント連携済みです。');
+            connectButton.hidden = false;
+            connectButton.textContent = 'Googleアカウントを再連携';
+            syncButton.hidden = false;
+          }
+          if (new URLSearchParams(window.location.search).get('calendar') === 'error') {
+            showStatus(status, 'Googleアカウントを連携できませんでした。もう一度お試しください。', true);
+          }
+        } catch (error) {
+          showStatus(status, `連携状態を確認できませんでした: ${error.message}`, true);
+          connectButton.hidden = true;
+          syncButton.hidden = true;
+        }
+      }
+
+      async function loadGoogleIdentityStatus() {
+        const status = $('#google-identity-status');
+        const button = $('#google-identity-connect');
+        const disconnectButton = $('#google-identity-disconnect');
+        try {
+          const identity = await api('/api/staff/me/google-identity');
+          if (identity.linked) {
+            showStatus(status, 'Googleログイン連携済みです。');
+            button.hidden = true;
+            disconnectButton.hidden = false;
+          } else if (!identity.configured || !identity.enabled) {
+            showStatus(status, 'Googleログインは管理者がまだ有効にしていません。');
+            button.hidden = true;
+            disconnectButton.hidden = true;
+          } else {
+            showStatus(status, '連携すると、次回からGoogleアカウントでログインできます。');
+            button.hidden = false;
+            button.textContent = 'Googleアカウントを連携';
+            disconnectButton.hidden = true;
+          }
+          const result = new URLSearchParams(window.location.search).get('googleLink');
+          if (result === 'success') showStatus(status, 'Googleログインを連携しました。');
+          if (result === 'error') showStatus(status, 'Googleログインを連携できませんでした。設定とGoogleアカウントを確認して再度お試しください。', true);
+        } catch (error) {
+          showStatus(status, `Googleログインの連携状態を確認できませんでした: ${error.message}`, true);
+          button.hidden = true;
+          disconnectButton.hidden = true;
+        }
+      }
+
+      async function beginGoogleIdentityLink() {
+        const button = $('#google-identity-connect');
+        const status = $('#google-identity-status');
+        button.disabled = true;
+        try {
+          const { authorizationUrl } = await api('/api/staff/me/google-identity/connect', { method: 'POST' });
+          window.location.assign(authorizationUrl);
+        } catch (error) {
+          showStatus(status, `Googleログインを連携できませんでした: ${error.message}`, true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function unlinkGoogleIdentity() {
+        const button = $('#google-identity-disconnect');
+        const status = $('#google-identity-status');
+        if (!window.confirm('Googleログインの連携を解除しますか？解除後は別のGoogleアカウントを連携できます。')) return;
+        button.disabled = true;
+        try {
+          await api('/api/staff/me/google-identity', { method: 'DELETE' });
+          await loadGoogleIdentityStatus();
+          showStatus(status, 'Googleログインの連携を解除しました。');
+        } catch (error) {
+          const message = error.status === 409
+            ? 'パスコードが未設定またはパスコードログインが無効のため解除できません。パスコードを設定するか、管理者へ依頼してください。'
+            : `Googleログインの連携を解除できませんでした: ${error.message}`;
+          showStatus(status, message, true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function revokeMcpConnections() {
+        const button = $('#mcp-connections-revoke');
+        const status = $('#mcp-connections-status');
+        if (!window.confirm('許可した外部AIのアクセスをすべて解除しますか？')) return;
+        button.disabled = true;
+        try {
+          await api('/api/staff/me/mcp-connections', { method: 'DELETE' });
+          showStatus(status, '外部AI連携を解除しました。');
+        } catch (error) {
+          showStatus(status, `外部AI連携を解除できませんでした: ${error.message}`, true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function syncPersonalCalendar() {
+        const button = $('#calendar-sync-button');
+        const status = $('#calendar-sync-status');
+        const month = monthInput.value || monthKey();
+        button.disabled = true;
+        showStatus(status, `${month}の確定シフトを同期しています…`);
+        try {
+          const result = await api(`/api/staff/me/calendar/sync/${encodeURIComponent(month)}`, { method: 'POST' });
+          showStatus(status, `${result.upserted}件を同期し、取消済み${result.deleted}件をカレンダーから削除しました。`);
+        } catch (error) {
+          showStatus(status, `同期できませんでした: ${error.message}`, true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function loadTeamShifts() {
+        const requestId = ++state.shiftRequestIds.team;
+        const shiftsList = $('#team-shifts');
+        const shiftCalendarWrap = $('#team-shift-calendar-wrap');
+        const shiftCalendarBody = $('#team-shift-calendar-body');
+        const shiftCalendarStatus = $('#team-shift-calendar-status');
+        const requestsBody = $('#team-requests');
+        const requestCalendarWrap = $('#team-request-calendar-wrap');
+        addEmpty(shiftsList, '読み込み中…');
+        shiftCalendarWrap.setAttribute('aria-busy', 'true');
+        showStatus(shiftCalendarStatus, '読み込み中…');
+        requestsBody.replaceChildren();
+        requestCalendarWrap.setAttribute('aria-busy', 'true');
+        renderTeamRequestCalendarMessage('希望を読み込み中…');
+        try {
+          const { storeId, month } = requireStaffAndStore();
+          const dayMode = document.querySelector('[data-shift-view="team"][data-shift-mode="day"]')?.getAttribute('aria-pressed') === 'true';
+          const monthGanttMode = document.querySelector('[data-shift-view="team"][data-shift-mode="gantt"]')?.getAttribute('aria-pressed') === 'true';
+          const selectedDay = state.teamShiftSelectedDate;
+          if (monthGanttMode) $('#team-shift-month').value = month;
+          const shiftFilter = dayMode
+            ? (selectedDay ? `date=${encodeURIComponent(selectedDay)}` : `month=${encodeURIComponent(month)}`)
+            : `month=${encodeURIComponent(month)}`;
+          const [shiftResult, requestResult] = await Promise.allSettled([
+            api(`/api/stores/${encodeURIComponent(storeId)}/shifts?${shiftFilter}`),
+            api(`/api/shift-requests/${encodeURIComponent(month)}`)
+          ]);
+          if (requestId !== state.shiftRequestIds.team) return;
+          if (shiftResult.status === 'fulfilled') {
+            const shifts = shiftResult.value;
+            state.lastTeamShifts = shifts;
+            if (shifts.length) shiftsList.replaceChildren(...shifts.map((shift) => shiftItem(shift, true, shift.storeName)));
+            else addEmpty(shiftsList, dayMode && selectedDay ? `${selectedDay}の確定シフトはありません。` : 'この月の確定シフトはありません。');
+            renderConfirmedShiftCalendar(shiftCalendarBody, shiftCalendarStatus, month, shifts, true);
+            const monthGanttChart = $('#team-shift-month-gantt-chart');
+            if (monthGanttChart) renderTeamMonthGantt(monthGanttChart, month, shifts);
+            const dayGanttPanel = $('#team-calendar-day-gantt');
+            if (dayGanttPanel && !dayGanttPanel.hidden) {
+              const targetDate = state.teamShiftSelectedDate || $('#team-shift-day').value;
+              const dayShifts = shifts.filter((s) => s.date === targetDate);
+              renderTeamDayGantt($('#team-calendar-day-gantt-chart'), targetDate, dayShifts);
+            }
+          } else {
+            const message = `確定シフトを読み込めませんでした: ${shiftResult.reason.message}`;
+            addEmpty(shiftsList, message);
+            renderConfirmedShiftCalendarError(shiftCalendarBody, shiftCalendarStatus, message);
+          }
+          if (requestResult.status === 'fulfilled') {
+            const requests = requestResult.value;
+            renderTeamRequestCalendar(month, requests);
+            if (!requests.length) {
+              const row = document.createElement('tr');
+              const cell = document.createElement('td');
+              cell.colSpan = 4;
+              cell.textContent = 'この月に閲覧できる希望はありません。';
+              row.append(cell);
+              requestsBody.append(row);
+            } else {
+              for (const request of requests) {
+                const row = document.createElement('tr');
+                for (const value of [
+                  request.date,
+                  request.staffName,
+                  [request, ...(request.additionalIntervals || [])]
+                    .map((interval) => `${interval.preferredStart}〜${interval.preferredEnd}`).join('、'),
+                  request.visibility === 'admin_only' ? '管理者限定' : '公開'
+                ]) {
+                  const cell = document.createElement('td');
+                  cell.textContent = value;
+                  row.append(cell);
+                }
+                requestsBody.append(row);
+              }
+            }
+          } else {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 4;
+            cell.textContent = `希望一覧を読み込めませんでした: ${requestResult.reason.message}`;
+            row.append(cell);
+            requestsBody.append(row);
+            renderTeamRequestCalendarMessage(`希望一覧を読み込めませんでした: ${requestResult.reason.message}`, true);
+          }
+        } catch (error) {
+          if (requestId !== state.shiftRequestIds.team) return;
+          const shiftMessage = `確定シフトを読み込めませんでした: ${error.message}`;
+          addEmpty(shiftsList, shiftMessage);
+          renderConfirmedShiftCalendarError(shiftCalendarBody, shiftCalendarStatus, shiftMessage);
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 4;
+          cell.textContent = `希望一覧を読み込めませんでした: ${error.message}`;
+          row.append(cell);
+          requestsBody.append(row);
+          renderTeamRequestCalendarMessage(`希望一覧を読み込めませんでした: ${error.message}`, true);
+        } finally {
+          if (requestId === state.shiftRequestIds.team) {
+            shiftCalendarWrap.setAttribute('aria-busy', 'false');
+            requestCalendarWrap.setAttribute('aria-busy', 'false');
+          }
+        }
+      }
+
+      async function refreshActive() {
+        if (state.activeTab === 'request') await loadRequests();
+        if (state.activeTab === 'mine') await loadMyShifts();
+        if (state.activeTab === 'attendance') {
+          await Promise.all([loadAttendanceHistory(), loadAttendanceCorrectionStores()]);
+        }
+        if (state.activeTab === 'payroll') await loadPayrollHistory();
+        if (state.activeTab === 'team') await loadTeamShifts();
+        if (state.activeTab === 'account') await loadGoogleIdentityStatus();
+      }
+
+      async function loadStores() {
+        state.stores = await api('/api/stores');
+        state.storesLoaded = true;
+        const activeStores = state.stores.filter((store) => store.status === 'active');
+        const badgesWrap = $('#staff-store-badges');
+        if (badgesWrap) {
+          badgesWrap.replaceChildren();
+          if (activeStores.length) {
+            const label = document.createElement('span');
+            label.className = 'help';
+            label.style.margin = '0';
+            if (state.currentUser?.isAdmin) {
+              label.textContent = '全店舗（管理者表示）:';
+            } else if (activeStores.length > 1) {
+              label.textContent = '所属店舗（2店舗対応）:';
+            } else {
+              label.textContent = '所属店舗:';
+            }
+            badgesWrap.append(label);
+            for (const s of activeStores) {
+              const badge = document.createElement('span');
+              badge.className = 'store-badge';
+              const colors = storeBadgeColors(s.storeId);
+              badge.style.background = colors.bg;
+              badge.style.color = colors.fg;
+              badge.style.borderColor = colors.border;
+              badge.textContent = s.name;
+              badgesWrap.append(badge);
+            }
+          }
+        }
+        storeSelect.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = activeStores.length ? '店舗を選択' : '店舗がありません';
+        storeSelect.append(placeholder);
+        for (const store of activeStores) {
+          const option = document.createElement('option');
+          option.value = store.storeId;
+          option.textContent = store.name;
+          storeSelect.append(option);
+        }
+      }
+
+      function syncStaffSelectorForTab(tabName) {
+        if (!state.currentUser?.isAdmin || staffSelect.hidden) return;
+        if (tabName === 'request') {
+          staffSelect.disabled = false;
+          staffSelect.title = '';
+        } else {
+          staffSelect.value = state.currentUser.staffId;
+          staffInput.value = state.currentUser.staffId;
+          staffSelect.disabled = true;
+          staffSelect.title = '希望シフト以外のタブは本人のみ表示されます';
+        }
+      }
+
+      document.querySelectorAll('[role="tab"]').forEach((tab) => {
+        tab.addEventListener('click', async () => {
+          state.activeTab = tab.id.replace('tab-', '');
+          document.querySelectorAll('[role="tab"]').forEach((item) => item.setAttribute('aria-selected', String(item === tab)));
+          document.querySelectorAll('[role="tabpanel"]').forEach((panel) => { panel.hidden = panel.id !== `panel-${state.activeTab}`; });
+          syncStaffSelectorForTab(state.activeTab);
+          await refreshActive();
+        });
+      });
+      document.querySelectorAll('[data-shift-view][data-shift-mode]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          setConfirmedShiftView(button.dataset.shiftView, button.dataset.shiftMode);
+          if (button.dataset.shiftView === 'team') await loadTeamShifts();
+        });
+      });
+      document.querySelectorAll('[data-attendance-view]').forEach((button) => {
+        button.addEventListener('click', () => setAttendanceHistoryView(button.dataset.attendanceView));
+      });
+      document.querySelectorAll('[data-payroll-view]').forEach((button) => {
+        button.addEventListener('click', () => setPayrollHistoryView(button.dataset.payrollView));
+      });
+      $('#payroll-history-calendar-body').addEventListener('click', (event) => {
+        const selector = event.target.closest('[data-payroll-date]');
+        if (!selector) return;
+        state.payrollSelectedDate = selector.dataset.payrollDate;
+        renderPayrollCalendar(state.payrollCalendarMonth, state.payrollEntries);
+      });
+      $('#team-shift-calendar-body').addEventListener('click', (event) => {
+        const cell = event.target.closest('td[data-shift-date]');
+        if (!cell) return;
+        const targetDate = cell.dataset.shiftDate;
+        $('#team-shift-calendar-body').querySelectorAll('td.selected-day').forEach((td) => td.classList.remove('selected-day'));
+        cell.classList.add('selected-day');
+        state.teamShiftSelectedDate = targetDate;
+        if ($('#team-shift-day').type === 'date') $('#team-shift-day').value = targetDate;
+        const dayShifts = state.lastTeamShifts ? state.lastTeamShifts.filter((s) => s.date === targetDate) : [];
+        renderTeamDayGantt($('#team-calendar-day-gantt-chart'), targetDate, dayShifts);
+        const dayGanttPanel = $('#team-calendar-day-gantt');
+        if (dayGanttPanel) {
+          dayGanttPanel.hidden = false;
+          $('#team-calendar-day-gantt-title').textContent = `${targetDate} のガントチャート`;
+          dayGanttPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+      $('#team-shift-calendar-body').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          const cell = event.target.closest('td[data-shift-date]');
+          if (cell) {
+            event.preventDefault();
+            cell.click();
+          }
+        }
+      });
+      $('#refresh-button').addEventListener('click', refreshActive);
+      $('#refresh-today-attendance').addEventListener('click', loadTodayAttendance);
+      $('#missed-clock-in-submit').addEventListener('click', submitMissedClockIn);
+      $('#calendar-connect').addEventListener('click', async () => {
+        const button = $('#calendar-connect');
+        const status = $('#calendar-sync-status');
+        button.disabled = true;
+        try {
+          const { authorizationUrl } = await api('/api/staff/me/calendar/connect', { method: 'POST' });
+          window.location.assign(authorizationUrl);
+        } catch (error) {
+          showStatus(status, `Googleアカウントを連携できませんでした: ${error.message}`, true);
+        } finally {
+          button.disabled = false;
+        }
+      });
+      $('#calendar-sync-button').addEventListener('click', syncPersonalCalendar);
+      $('#google-identity-connect').addEventListener('click', beginGoogleIdentityLink);
+      $('#google-identity-disconnect').addEventListener('click', unlinkGoogleIdentity);
+      $('#mcp-connections-revoke').addEventListener('click', revokeMcpConnections);
+      $('#passcode-change-form').addEventListener('submit', changePasscode);
+      $('#logout').addEventListener('click', async () => {
+        try { await api('/api/auth/logout', { method: 'POST' }); }
+        finally { window.location.assign('/login'); }
+      });
+      document.querySelectorAll('#save-requests, #save-requests-top').forEach((btn) => {
+        btn.addEventListener('click', saveRequests);
+      });
+      $('#apply-bulk-request-times').addEventListener('click', applyBulkRequestTimes);
+      $('#request-view-calendar').addEventListener('click', () => {
+        $('#request-view-calendar').setAttribute('aria-pressed', 'true');
+        $('#request-view-list').setAttribute('aria-pressed', 'false');
+        $('#request-calendar-wrap').hidden = false;
+        $('#request-list').hidden = true;
+        renderRequestSubmissionCalendar();
+      });
+      $('#request-view-list').addEventListener('click', () => {
+        $('#request-view-calendar').setAttribute('aria-pressed', 'false');
+        $('#request-view-list').setAttribute('aria-pressed', 'true');
+        $('#request-calendar-wrap').hidden = true;
+        $('#request-list').hidden = false;
+      });
+      $('#request-list').addEventListener('change', () => renderRequestSubmissionCalendar());
+      $('#editor-req-cancel').addEventListener('click', () => {
+        const dialog = $('#request-day-editor');
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      });
+      $('#editor-req-add-interval').addEventListener('click', () => addModalIntervalRow());
+      let selectedRequestDate = null;
+      let lastRequestPointerType = 'mouse';
+      let hoveredRequestDate = null;
+      let copiedRequestTemplate = null;
+      $('#editor-req-copy').addEventListener('click', () => {
+        const startVal = $('#editor-req-start').value || '';
+        const endVal = $('#editor-req-end').value || '';
+        if (Boolean(startVal) !== Boolean(endVal) || (startVal && endVal && endVal <= startVal && !(startVal === '00:00' && endVal === '00:00'))) {
+          showStatus($('#editor-req-status'), '開始時刻と終了時刻を正しく入力してからコピーしてください。', true);
+          return;
+        }
+        const subRows = [...document.querySelectorAll('#editor-req-additional .editor-additional-row')];
+        const additionalIntervals = [];
+        for (const sr of subRows) {
+          const s = sr.querySelector('.editor-sub-start')?.value || '';
+          const e = sr.querySelector('.editor-sub-end')?.value || '';
+          const st = sr.querySelector('.editor-sub-store')?.value || '';
+          if (!s && !e) continue;
+          if (Boolean(s) !== Boolean(e) || e <= s) {
+            showStatus($('#editor-req-status'), '追加区間の開始時刻と終了時刻を正しく入力してからコピーしてください。', true);
+            return;
+          }
+          additionalIntervals.push({ preferredStart: s, preferredEnd: e, preferredStoreId: st || '' });
+        }
+        copiedRequestTemplate = {
+          preferredStart: startVal,
+          preferredEnd: endVal,
+          preferredStoreId: $('#editor-req-store').value || '',
+          priority: $('#editor-req-priority').value || 'normal',
+          additionalIntervals,
+          note: $('#editor-req-note').value || ''
+        };
+        $('#editor-req-paste').disabled = false;
+        showStatus($('#editor-req-status'), 'この日の希望をコピーしました。別の日を開いて「貼り付け」を押してください。');
+      });
+      $('#editor-req-paste').addEventListener('click', () => {
+        if (!copiedRequestTemplate) return;
+        populateQuarterHourTimeSelect($('#editor-req-start'), copiedRequestTemplate.preferredStart || '');
+        populateQuarterHourTimeSelect($('#editor-req-end'), copiedRequestTemplate.preferredEnd || '');
+        $('#editor-req-store').value = copiedRequestTemplate.preferredStoreId || '';
+        $('#editor-req-priority').value = copiedRequestTemplate.priority || 'normal';
+        $('#editor-req-note').value = copiedRequestTemplate.note || '';
+        $('#editor-req-additional').replaceChildren();
+        for (const iv of copiedRequestTemplate.additionalIntervals || []) {
+          addModalIntervalRow(iv.preferredStart || '', iv.preferredEnd || '', iv.preferredStoreId || '');
+        }
+        showStatus($('#editor-req-status'), 'コピーした希望を貼り付けました。「反映」を押してください。');
+      });
+      document.addEventListener('keydown', (event) => {
+        const dialog = $('#request-day-editor');
+        const activeTag = document.activeElement?.tagName;
+        if (dialog?.open) {
+          if ((event.ctrlKey || event.metaKey) && !event.altKey && activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+            const key = String(event.key || '').toLowerCase();
+            if (key === 'c' && !String(window.getSelection?.() || '')) {
+              event.preventDefault();
+              $('#editor-req-copy').click();
+            } else if (key === 'v') {
+              event.preventDefault();
+              $('#editor-req-paste').click();
+            }
+          }
+          return;
+        }
+        const panel = $('#panel-request');
+        const calWrap = $('#request-calendar-wrap');
+        if (!panel || panel.hidden || !calWrap || calWrap.hidden) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A', 'SUMMARY'].includes(activeTag)) return;
+
+        const arrowSteps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+        if (Object.prototype.hasOwnProperty.call(arrowSteps, event.key)) {
+          const cells = [...document.querySelectorAll('#request-calendar-body .request-calendar-cell[data-date]')];
+          if (cells.length) {
+            event.preventDefault();
+            const curIdx = selectedRequestDate ? cells.findIndex((c) => c.dataset.date === selectedRequestDate) : -1;
+            const nextIdx = curIdx === -1 ? 0 : Math.max(0, Math.min(cells.length - 1, curIdx + arrowSteps[event.key]));
+            const nextCell = cells[nextIdx];
+            if (nextCell) {
+              selectedRequestDate = nextCell.dataset.date;
+              hoveredRequestDate = selectedRequestDate;
+              cells.forEach((c) => c.classList.remove('is-selected'));
+              nextCell.classList.add('is-selected');
+              nextCell.focus();
+              nextCell.scrollIntoView({ block: 'nearest' });
+            }
+          }
+          return;
+        }
+        if (event.key === 'Enter' && selectedRequestDate) {
+          event.preventDefault();
+          openRequestDayEditor(selectedRequestDate);
+          return;
+        }
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+        const key = String(event.key || '').toLowerCase();
+        if (key !== 'c' && key !== 'v') return;
+
+        const targetDate = selectedRequestDate || hoveredRequestDate;
+        if (!targetDate) return;
+        const row = document.querySelector(`.request-row[data-date="${targetDate}"]`);
+        if (!row) return;
+
+        if (key === 'c') {
+          if (String(window.getSelection?.() || '')) return;
+          event.preventDefault();
+          const additionalIntervals = [...row.querySelectorAll('.request-additional-interval')].map((sr) => ({
+            preferredStart: sr.querySelector('.preferredStart')?.value || '',
+            preferredEnd: sr.querySelector('.preferredEnd')?.value || '',
+            preferredStoreId: sr.querySelector('.preferred-store-id')?.value || ''
+          })).filter((iv) => iv.preferredStart && iv.preferredEnd);
+          copiedRequestTemplate = {
+            preferredStart: row.querySelector('.preferredStart')?.value || '',
+            preferredEnd: row.querySelector('.preferredEnd')?.value || '',
+            preferredStoreId: row.querySelector('.primary-preferred-store-id')?.value || '',
+            priority: row.querySelector('.request-priority')?.value || 'normal',
+            additionalIntervals,
+            note: row.querySelector('.request-note')?.value || ''
+          };
+          $('#editor-req-paste').disabled = false;
+          showStatus($('#request-status-top'), `${targetDate} の希望をコピーしました。別の日に移動して Ctrl+V で貼り付けできます。`);
+        } else if (key === 'v' && copiedRequestTemplate) {
+          event.preventDefault();
+          const startEl = row.querySelector('.preferredStart');
+          const endEl = row.querySelector('.preferredEnd');
+          const storeEl = row.querySelector('.primary-preferred-store-id');
+          const prioEl = row.querySelector('.request-priority');
+          const noteEl = row.querySelector('.request-note');
+          if (startEl) populateQuarterHourTimeSelect(startEl, copiedRequestTemplate.preferredStart || '');
+          if (endEl) populateQuarterHourTimeSelect(endEl, copiedRequestTemplate.preferredEnd || '');
+          if (storeEl) storeEl.value = copiedRequestTemplate.preferredStoreId || '';
+          if (prioEl) prioEl.value = copiedRequestTemplate.priority || 'normal';
+          if (noteEl) noteEl.value = copiedRequestTemplate.note || '';
+          const extraWrap = row.querySelector('.request-additional-intervals');
+          if (extraWrap) {
+            extraWrap.replaceChildren();
+            (copiedRequestTemplate.additionalIntervals || []).forEach((iv, idx) => {
+              extraWrap.append(createRequestIntervalEditor(targetDate, idx + 1, {
+                preferredStart: iv.preferredStart || '',
+                preferredEnd: iv.preferredEnd || '',
+                preferredStoreId: iv.preferredStoreId || null
+              }, true));
+            });
+          }
+          renderRequestSubmissionCalendar();
+          showStatus($('#request-status-top'), `${targetDate} に希望を貼り付けました（「希望を保存」で確定）。`);
+        }
+      });
+
+      $('#editor-req-clear').addEventListener('click', () => {
+        populateQuarterHourTimeSelect($('#editor-req-start'), '');
+        populateQuarterHourTimeSelect($('#editor-req-end'), '');
+        $('#editor-req-priority').value = 'normal';
+        $('#editor-req-note').value = '';
+        $('#editor-req-additional').replaceChildren();
+        showStatus($('#editor-req-status'), '');
+      });
+      $('#editor-req-apply').addEventListener('click', () => {
+        if (!editingRequestDate) return;
+        const startVal = $('#editor-req-start').value;
+        const endVal = $('#editor-req-end').value;
+        if (Boolean(startVal) !== Boolean(endVal) || (startVal && endVal && endVal <= startVal && !(startVal === '00:00' && endVal === '00:00'))) {
+          showStatus($('#editor-req-status'), '開始時刻と終了時刻を正しく入力してください（終了時刻は開始時刻より後にしてください）。', true);
+          return;
+        }
+        const subRows = [...document.querySelectorAll('#editor-req-additional .editor-additional-row')];
+        const subIntervals = [];
+        for (const sr of subRows) {
+          const s = sr.querySelector('.editor-sub-start')?.value || '';
+          const e = sr.querySelector('.editor-sub-end')?.value || '';
+          const st = sr.querySelector('.editor-sub-store')?.value || '';
+          if (!s && !e) continue;
+          if (Boolean(s) !== Boolean(e) || e <= s) {
+            showStatus($('#editor-req-status'), '追加区間の開始時刻と終了時刻を正しく入力してください。', true);
+            return;
+          }
+          subIntervals.push({ preferredStart: s, preferredEnd: e, preferredStoreId: st || null });
+        }
+        const allRanges = [];
+        if (startVal && endVal && !(startVal === '00:00' && endVal === '00:00')) {
+          allRanges.push({ start: startVal, end: endVal });
+        }
+        for (const sub of subIntervals) {
+          allRanges.push({ start: sub.preferredStart, end: sub.preferredEnd });
+        }
+        allRanges.sort((a, b) => a.start.localeCompare(b.start));
+        for (let i = 1; i < allRanges.length; i += 1) {
+          if (allRanges[i].start < allRanges[i - 1].end) {
+            showStatus($('#editor-req-status'), '同じ日の中で希望時間帯が重複しています。時間が重ならないように入力してください。', true);
+            return;
+          }
+        }
+        const row = document.querySelector(`.request-row[data-date="${editingRequestDate}"]`);
+        if (row) {
+          row.querySelector('.preferredStart').value = startVal;
+          row.querySelector('.preferredEnd').value = endVal;
+          const targetPrioritySelect = row.querySelector('.request-priority');
+          if (targetPrioritySelect) targetPrioritySelect.value = $('#editor-req-priority').value || 'normal';
+          row.querySelector('.request-note').value = $('#editor-req-note').value;
+          const targetStoreSelect = row.querySelector('.primary-preferred-store-id');
+          if (targetStoreSelect && !$('#editor-req-store').parentElement.hidden) {
+            targetStoreSelect.value = $('#editor-req-store').value;
+          }
+          const additionalContainer = row.querySelector('.request-additional-intervals');
+          additionalContainer.replaceChildren();
+          subIntervals.forEach((sub, idx) => {
+            additionalContainer.append(createRequestIntervalEditor(editingRequestDate, idx + 1, sub, true));
+          });
+          renderRequestSubmissionCalendar();
+        }
+        const dialog = $('#request-day-editor');
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      });
+      $('#request-list').addEventListener('click', (event) => {
+        const actionButton = event.target.closest?.('button[data-request-action]');
+        if (!actionButton) return;
+        const row = actionButton.closest('.request-row');
+        if (!row) return;
+        if (actionButton.dataset.requestAction === 'add-interval') {
+          const additionalIntervals = row.querySelector('.request-additional-intervals');
+          const ordinal = additionalIntervals.querySelectorAll('.request-additional-interval').length + 1;
+          additionalIntervals.append(createRequestIntervalEditor(row.dataset.date, ordinal, {}, true));
+          return;
+        }
+        if (actionButton.dataset.requestAction === 'remove-interval') {
+          actionButton.closest('.request-additional-interval')?.remove();
+          renumberRequestIntervalEditors(row);
+          renderRequestSubmissionCalendar();
+        }
+      });
+      monthInput.value = monthKey();
+      monthInput.addEventListener('change', refreshActive);
+      $('#team-shift-day').value = new Date().toLocaleDateString('sv-SE');
+      state.teamShiftSelectedDate = $('#team-shift-day').value;
+      $('#team-shift-day').addEventListener('change', () => {
+        state.teamShiftSelectedDate = $('#team-shift-day').value;
+        if (document.querySelector('[data-shift-view="team"][data-shift-mode="day"]')?.getAttribute('aria-pressed') === 'true') {
+          loadTeamShifts();
+        }
+      });
+      $('#team-shift-month').addEventListener('change', () => {
+        const nextMonth = normalizeMonthInputValue($('#team-shift-month').value, '');
+        if (!nextMonth) {
+          $('#team-shift-month').value = monthInput.value || monthKey();
+          return;
+        }
+        monthInput.value = nextMonth;
+        $('#team-shift-month').value = nextMonth;
+        refreshActive();
+      });
+      storeSelect.addEventListener('change', refreshActive);
+      window.addEventListener('focus', () => {
+        if (staffInput.value) loadTodayAttendance();
+      });
+      (async () => {
+        const user = await api('/api/auth/me');
+        state.currentUser = user;
+        const adminLink = document.querySelector('header a[href="/admin"]');
+        if (adminLink) adminLink.hidden = !user.isAdmin;
+        const mode = resolveStaffControlMode(user);
+        staffInput.value = mode.staffId;
+        if (mode.allowSelect) {
+          try {
+            const staffList = await api('/api/staff');
+            if (!Array.isArray(staffList)) throw new Error('スタッフ一覧を取得できませんでした。');
+            const activeList = staffList
+              .filter((item) => item && item.status === 'active')
+              .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ja'));
+            staffSelect.replaceChildren();
+            if (!activeList.some((item) => item.staffId === mode.staffId)) {
+              staffSelect.append(new Option(mode.displayName, mode.staffId));
+            }
+            for (const item of activeList) {
+              const label = item.role === 'admin' ? `${item.name}（管理者）` : item.name;
+              staffSelect.append(new Option(label, item.staffId));
+            }
+            staffSelect.value = mode.staffId;
+            staffDisplay.hidden = true;
+            staffSelect.hidden = false;
+            $('#staff-control-label').setAttribute('for', 'staff-select');
+            staffSelect.addEventListener('change', () => {
+              staffInput.value = staffSelect.value;
+              if (state.activeTab === 'request') loadRequests();
+              else refreshActive();
+            });
+            syncStaffSelectorForTab(state.activeTab);
+          } catch (_err) {
+            staffSelect.hidden = true;
+            staffSelect.replaceChildren();
+            staffDisplay.hidden = false;
+            staffDisplay.value = mode.displayName;
+            setStatus('#request-status', 'スタッフ一覧を取得できませんでした（本人のみ表示します）。', true);
+          }
+        } else {
+          staffSelect.hidden = true;
+          staffSelect.replaceChildren();
+          staffDisplay.hidden = false;
+          staffDisplay.value = mode.displayName;
+        }
+        await Promise.all([loadStores(), loadCalendarLinkStatus(), loadGoogleIdentityStatus(), loadTodayAttendance()]);
+        const queryTab = new URLSearchParams(window.location.search).get('tab');
+        if (queryTab && ['request', 'mine', 'attendance', 'payroll', 'team', 'account'].includes(queryTab)) {
+          const targetTab = $(`#tab-${queryTab}`);
+          if (targetTab) targetTab.click();
+        }
+      })().catch((error) => {
+        storeSelect.replaceChildren(new Option('店舗を読み込めません', ''));
+        showStatus($('#request-status'), error.message, true);
+      });
+    })();
+  </script>
+</body>
+</html>

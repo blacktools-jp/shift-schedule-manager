@@ -1,0 +1,13 @@
+{
+  "name": "pallog-ui-tests",
+  "private": true,
+  "scripts": {
+    "test": "npm run test:ui",
+    "test:ui": "npm run test:ui:contracts && cargo build --locked && npm run test:ui:browser",
+    "test:ui:contracts": "node tests/run-ui-contracts.cjs",
+    "test:ui:browser": "node tests/admin_browser_ui.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

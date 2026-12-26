@@ -1,0 +1,1658 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | 全社設定</title>
+  <style>
+    :root { color-scheme:light; --ink:#263128; --muted:#69756b; --line:#e0e6dc; --surface:#fff; --canvas:#f4f6ef; --accent:#4f7545; --danger:#a53636; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.5; }
+    button,input,select { font:inherit; }
+    a { color:var(--accent); font-weight:650; }
+    .shell { max-width:820px; margin:0 auto; padding:0 20px 40px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:22px 0 16px; }
+    h1 { margin:0; font-size:1.3rem; }
+    h2 { margin:0; font-size:1.05rem; }
+    nav { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+    section { padding:17px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 2px 9px rgb(34 50 32 / 4%); }
+    .hint { margin:7px 0 14px; color:var(--muted); font-size:.9rem; }
+    form { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:12px; }
+    label { display:grid; gap:6px; color:var(--muted); font-size:.86rem; font-weight:650; }
+    input,select { width:100%; min-width:0; min-height:44px; padding:9px 11px; border:1px solid #cfd8cb; border-radius:9px; background:white; color:var(--ink); }
+    input:focus,select:focus,button:focus-visible,a:focus-visible { outline:3px solid #a8c696; outline-offset:2px; }
+    .button { min-height:44px; padding:9px 16px; border:0; border-radius:9px; background:var(--accent); color:white; font-weight:700; cursor:pointer; }
+    .button:disabled { cursor:wait; opacity:.55; }
+    .button.secondary { border:1px solid var(--line); background:white; color:var(--ink); }
+    .store-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .store-list { display:grid; gap:8px; margin:14px 0 0; padding:0; list-style:none; }
+    .store-list li { display:grid; gap:2px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; }
+    .store-list small { color:var(--muted); }
+    .store-rename { margin-top:5px; }
+    .store-rename summary { color:var(--accent); font-weight:700; cursor:pointer; }
+    .store-rename-form { margin-top:8px; }
+    .store-timezone { margin-top:5px; }
+    .store-timezone summary { color:var(--accent); font-weight:700; cursor:pointer; }
+    .store-timezone-form { margin-top:8px; }
+    .store-status { margin-top:5px; }
+    .store-status summary { color:var(--accent); font-weight:700; cursor:pointer; }
+    .store-status-form { margin-top:8px; }
+    .store-calendar { margin-top:5px; }
+    .store-calendar summary { color:var(--accent); font-weight:700; cursor:pointer; }
+    .store-calendar-form { margin-top:8px; }
+    .clock-qr-device-form { max-width:560px; margin:12px 0; }
+    .clock-qr-device-list { display:grid; gap:8px; margin:12px 0 0; padding:0; list-style:none; }
+    .clock-qr-device-list li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; }
+    .clock-qr-device-list small { display:block; color:var(--muted); }
+    .clock-qr-device-list .button { flex:0 0 auto; }
+    .settings-audit-controls { display:flex; align-items:end; gap:10px; margin-top:10px; }
+    .settings-audit-controls label { flex:1; max-width:360px; }
+    .settings-audit summary { color:var(--accent); font-weight:750; cursor:pointer; }
+    .settings-audit-list { display:grid; gap:9px; margin:12px 0; padding:0; list-style:none; }
+    .settings-audit-list li { padding:12px; border:1px solid var(--line); border-radius:9px; }
+    .settings-audit-list h3 { margin:0; font-size:.95rem; overflow-wrap:anywhere; }
+    .settings-audit-list p { margin:5px 0; color:var(--muted); font-size:.88rem; overflow-wrap:anywhere; }
+    .settings-audit-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:9px; }
+    .settings-audit-values pre { max-height:220px; overflow:auto; margin:5px 0 0; padding:9px; border-radius:7px; background:#f6f8f3; font: .82rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .settings-audit-more { width:100%; }
+    .break-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .night-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .overtime-fields { display:grid; grid-template-columns:minmax(0,1fr); max-width:280px; gap:12px; }
+    .smtp-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+    .check-row { display:flex; align-items:center; gap:9px; min-height:44px; color:var(--ink); font-weight:650; }
+    .check-row input { width:20px; min-height:20px; height:20px; margin:0; accent-color:var(--accent); }
+    .form-actions { display:flex; justify-content:flex-end; }
+    .status { min-height:1.5em; margin:12px 0 0; color:var(--muted); font-size:.9rem; }
+    .status.error { color:var(--danger); }
+    @media(max-width:600px) { .shell { padding:0 12px 28px; } header { align-items:flex-start; flex-direction:column; padding-top:17px; } section { padding:14px 12px; } form { grid-template-columns:1fr; } .store-fields,.break-fields,.night-fields,.settings-audit-values,.smtp-fields { grid-template-columns:1fr; gap:9px; } .settings-audit-controls { align-items:stretch; flex-direction:column; } .settings-audit-controls label { max-width:none; } .button { width:100%; } .clock-qr-device-list li { align-items:stretch; flex-direction:column; } }
+  </style>
+  <link rel="stylesheet" href="/admin-shell.css">
+</head>
+<body>
+  <div class="shell app-shell admin-shell">
+    <header class="app-header">
+      <h1>PalLog 管理者 <span class="page-name">全社設定</span></h1>
+      <nav class="user-badge" aria-label="管理者メニュー">
+        <a href="/">スタッフ画面を見る</a>
+        <a href="/admin/help">ヘルプ・運用手順</a>
+        <details class="admin-tools-menu">
+          <summary>管理ツール</summary>
+          <div class="admin-tools-list">
+            <a href="/admin/migration">データ移行</a>
+            <a href="/admin/settings">全社設定</a>
+            <a href="/admin/settings/staff">スタッフ設定</a>
+            <a href="/admin/audit">操作履歴</a>
+          </div>
+        </details>
+        <button class="button secondary" type="button" data-admin-logout>ログアウト</button>
+      </nav>
+    </header>
+    <nav class="tab-bar top-bar admin-tabs" aria-label="管理者の主な画面">
+      <a href="/admin/shifts" class="confirmed-shift-link" data-admin-tab="confirmed-shifts"><span class="tab-icon" aria-hidden="true">👁️</span>確定シフト</a>
+      <a href="/admin" data-admin-tab="shift"><span class="tab-icon" aria-hidden="true">✏️</span>シフト作成</a>
+      <a href="/admin/attendance" data-admin-tab="attendance"><span class="tab-icon" aria-hidden="true">⏱️</span>勤怠</a>
+      <a href="/admin/settings/staff" data-admin-tab="staff"><span class="tab-icon" aria-hidden="true">👥</span>スタッフ</a>
+      <a href="/admin/payroll" data-admin-tab="payroll"><span class="tab-icon" aria-hidden="true">💴</span>給与</a>
+    </nav>
+    <main>
+      <section aria-labelledby="store-management-heading">
+        <h2 id="store-management-heading">店舗ごとの設定 · 店舗を追加</h2>
+        <p class="hint">店舗IDとIANAタイムゾーンを指定して店舗を登録します。例: Asia/Tokyo。全社共通の設定はこの下にあります。</p>
+        <form id="store-create-form">
+          <div class="store-fields">
+            <label for="store-id">店舗ID
+              <input id="store-id" name="storeId" type="text" maxlength="64" autocomplete="off" required>
+            </label>
+            <label for="store-name">店舗名
+              <input id="store-name" name="name" type="text" maxlength="120" autocomplete="organization" required>
+            </label>
+            <label for="store-timezone">タイムゾーン（IANA）
+              <input id="store-timezone" name="timezone" type="text" maxlength="128" list="store-timezone-options" placeholder="例: Asia/Tokyo" autocomplete="off" required>
+              <datalist id="store-timezone-options">
+                <option value="Asia/Tokyo"></option>
+                <option value="Asia/Seoul"></option>
+                <option value="America/Los_Angeles"></option>
+              </datalist>
+            </label>
+          </div>
+          <button id="store-create-save" class="button" type="submit" disabled>店舗を追加</button>
+        </form>
+        <p class="status" id="store-status" role="status" aria-live="polite">店舗一覧を読み込んでいます…</p>
+        <ul class="store-list" id="store-list" aria-label="登録済み店舗"></ul>
+        <p class="status" id="store-list-status" role="status" aria-live="polite"></p>
+      </section>
+      <section aria-labelledby="clock-qr-heading" style="margin-top:14px">
+        <h2 id="clock-qr-heading">店舗タブレットを登録</h2>
+        <p class="hint">QRを表示する店舗タブレットで管理者ログインし、このブラウザーを登録してください。登録後は管理者がログアウトしてもQRを表示できます。登録端末の解除もここで行えます。</p>
+        <p class="hint">端末登録は位置確認ではありません。登録済みタブレットを店舗外へ持ち出した場合もQRを表示できます。</p>
+        <form id="clock-qr-device-form" class="clock-qr-device-form">
+          <label for="clock-qr-store">店舗
+            <select id="clock-qr-store" name="storeId" required disabled></select>
+          </label>
+          <label for="clock-qr-device-name">端末名
+            <input id="clock-qr-device-name" name="deviceName" maxlength="80" autocomplete="off" placeholder="例: レジ横タブレット" required disabled>
+          </label>
+          <button id="clock-qr-device-register" class="button" type="submit" disabled>このブラウザーをQR表示端末に登録</button>
+        </form>
+        <p id="clock-qr-device-status" class="status" role="status" aria-live="polite">店舗一覧を読み込んでいます…</p>
+        <ul id="clock-qr-device-list" class="clock-qr-device-list" aria-label="店舗QR表示端末"></ul>
+        <p class="hint">店舗QRは登録済み端末で表示します。スタッフは表示されたQRを各自のスマートフォンで読み取って打刻します。</p>
+        <a href="/clock/kiosk">店舗QRキオスクを開く</a>
+      </section>
+      <section aria-labelledby="settings-audit-heading" style="margin-top:14px">
+        <details id="settings-audit-details" class="settings-audit">
+          <summary id="settings-audit-heading">設定変更履歴を表示</summary>
+          <p class="hint">全社共通と店舗ごとの設定変更を新しい順に確認できます。変更前/変更後の内容は管理者だけが閲覧できます。</p>
+          <div class="settings-audit-controls">
+            <label for="settings-audit-store-filter">対象
+              <select id="settings-audit-store-filter" name="targetStoreId">
+                <option value="">全社設定と全店舗</option>
+              </select>
+            </label>
+          </div>
+          <p class="status" id="settings-audit-status" role="status" aria-live="polite">履歴を開くと最新の変更を読み込みます。</p>
+          <ol class="settings-audit-list" id="settings-audit-list" aria-label="設定変更履歴"></ol>
+          <button id="settings-audit-more" class="button secondary settings-audit-more" type="button" hidden>さらに読み込む</button>
+        </details>
+      </section>
+      <section aria-labelledby="deadline-heading">
+        <h2 id="deadline-heading">希望シフトの提出締切</h2>
+        <p class="hint">1〜31日の提出締切日を設定します。この設定は店舗を選ばず全店舗に適用されます。</p>
+        <form id="deadline-form">
+          <label for="deadline-day">毎月の締切日
+            <input id="deadline-day" name="day" type="number" min="1" max="31" step="1" inputmode="numeric" required disabled>
+          </label>
+          <button id="deadline-save" class="button" type="submit" disabled>保存</button>
+        </form>
+        <p class="status" id="deadline-status" role="status" aria-live="polite">設定を読み込んでいます…</p>
+      </section>
+      <section aria-labelledby="passcode-login-heading" style="margin-top:14px">
+        <h2 id="passcode-login-heading">パスコードログイン</h2>
+        <p class="hint">パスコード方式を全社共通で切り替えます。Googleログインが無効な場合、唯一のログイン方式を無効にはできません。</p>
+        <form id="passcode-login-form" novalidate>
+          <label class="check-row" for="passcode-login-enabled">
+            <input id="passcode-login-enabled" name="enabled" type="checkbox" disabled>
+            パスコードでログインできるようにする
+          </label>
+          <button id="passcode-login-save" class="button" type="submit" disabled>ログイン方式を保存</button>
+        </form>
+        <p class="status" id="passcode-login-status" role="status" aria-live="polite">設定を読み込んでいます…</p>
+      </section>
+      <section aria-labelledby="google-login-heading" style="margin-top:14px">
+        <h2 id="google-login-heading">Googleログイン</h2>
+        <p class="hint">Google OIDC方式を全社共通で切り替えます。OIDCの設定がある場合だけ有効にでき、設定済みの認証情報はこの画面に表示・保存しません。</p>
+        <form id="google-login-form" novalidate>
+          <label class="check-row" for="google-login-enabled">
+            <input id="google-login-enabled" name="enabled" type="checkbox" disabled>
+            Googleアカウントでログインできるようにする
+          </label>
+          <button id="google-login-save" class="button" type="submit" disabled>ログイン方式を保存</button>
+        </form>
+        <p class="status" id="google-login-status" role="status" aria-live="polite">設定を読み込んでいます…</p>
+      </section>
+      <section aria-labelledby="smtp-heading" style="margin-top:14px">
+        <h2 id="smtp-heading">メール送信設定</h2>
+        <p class="hint">締切通知に使うSMTP接続先と送信元を設定します。SMTPパスワードはサーバー環境変数から読み込み、この画面やデータベースには表示・保存しません。</p>
+        <form id="smtp-form" novalidate>
+          <div class="smtp-fields">
+            <label for="smtp-host">SMTPホスト
+              <input id="smtp-host" name="host" type="text" maxlength="253" autocomplete="off" required disabled>
+            </label>
+            <label for="smtp-port">ポート
+              <input id="smtp-port" name="port" type="number" min="1" max="65535" step="1" inputmode="numeric" required disabled>
+            </label>
+            <label for="smtp-sender">送信元メールアドレス
+              <input id="smtp-sender" name="sender" type="email" maxlength="254" autocomplete="email" required disabled>
+            </label>
+          </div>
+          <div class="form-actions"><button id="smtp-save" class="button" type="submit" disabled>メール設定を保存</button></div>
+        </form>
+        <p class="status" id="smtp-password-status" role="status" aria-live="polite">SMTP passwordの状態を確認しています…</p>
+        <p class="status" id="smtp-status" role="status" aria-live="polite">設定を読み込んでいます…</p>
+      </section>
+      <section aria-labelledby="self-edit-window-heading" style="margin-top:14px">
+        <h2 id="self-edit-window-heading">本人による勤怠修正の期限</h2>
+        <p class="hint">打刻後に本人が勤怠を修正できる時間を全店舗共通で設定します。0分にすると本人による修正を無効にします。管理者の修正権限には影響しません。</p>
+        <form id="self-edit-window-form" novalidate>
+          <label for="self-edit-window-minutes">打刻後の修正可能時間（分・最大1440分）
+            <input id="self-edit-window-minutes" name="selfEditWindowMinutes" type="number" min="0" max="1440" step="1" inputmode="numeric" required disabled>
+          </label>
+          <button id="self-edit-window-save" class="button" type="submit" disabled>修正期限を保存</button>
+        </form>
+        <p class="status" id="self-edit-window-status" role="status" aria-live="polite">設定を読み込んでいます…</p>
+      </section>
+      <section aria-labelledby="payroll-break-heading" style="margin-top:14px">
+        <h2 id="payroll-break-heading">自動休憩の控除</h2>
+        <p class="hint">勤務時間に応じて休憩時間を給与計算から差し引きます。全店舗で共通です。設定変更後の打刻に適用し、計算済みの勤怠には当時の設定を保持します。</p>
+        <form id="payroll-break-form" novalidate>
+          <div class="break-fields">
+            <label class="check-row" for="break-enabled">
+              <input id="break-enabled" name="autoBreakEnabled" type="checkbox" disabled>
+              自動休憩を有効にする
+            </label>
+            <span aria-hidden="true"></span>
+            <label for="break-rule-1-threshold">勤務時間がこの時間を超えたら（時間）
+              <input id="break-rule-1-threshold" name="breakRule1ThresholdHours" type="number" min="0" step="any" inputmode="decimal" required disabled>
+            </label>
+            <label for="break-rule-1-minutes">控除する休憩（分）
+              <input id="break-rule-1-minutes" name="breakRule1Minutes" type="number" min="0" max="1440" step="1" inputmode="numeric" required disabled>
+            </label>
+            <label for="break-rule-2-threshold">勤務時間がこの時間を超えたら（時間）
+              <input id="break-rule-2-threshold" name="breakRule2ThresholdHours" type="number" min="0" step="any" inputmode="decimal" required disabled>
+            </label>
+            <label for="break-rule-2-minutes">控除する休憩（分）
+              <input id="break-rule-2-minutes" name="breakRule2Minutes" type="number" min="0" max="1440" step="1" inputmode="numeric" required disabled>
+            </label>
+          </div>
+          <div class="form-actions"><button id="break-save" class="button" type="submit" disabled>休憩設定を保存</button></div>
+        </form>
+        <p class="status" id="break-status" role="status" aria-live="polite">設定を読み込んでいます…</p>
+      </section>
+      <section aria-labelledby="payroll-night-heading" style="margin-top:14px">
+        <h2 id="payroll-night-heading">深夜時間と割増率</h2>
+        <p class="hint">深夜帯と割増率を設定します。全店舗共通で、設定変更後の打刻に適用します。計算済み勤怠は保存済みの設定を保持します。</p>
+        <form id="payroll-night-form" novalidate>
+          <div class="night-fields">
+            <label for="night-start">深夜開始
+              <input id="night-start" name="nightShiftStart" type="time" lang="ja-JP" required disabled>
+            </label>
+            <label for="night-end">深夜終了
+              <input id="night-end" name="nightShiftEnd" type="time" lang="ja-JP" required disabled>
+            </label>
+            <label for="night-rate">割増率（1.25 = 25%増）
+              <input id="night-rate" name="nightShiftRate" type="number" min="1" max="10" step="0.01" inputmode="decimal" required disabled>
+            </label>
+          </div>
+          <div class="form-actions"><button id="night-save" class="button" type="submit" disabled>深夜設定を保存</button></div>
+        </form>
+        <p class="status" id="night-status" role="status" aria-live="polite">設定を読み込んでいます…</p>
+      </section>
+      <section aria-labelledby="payroll-overtime-heading" style="margin-top:14px">
+        <h2 id="payroll-overtime-heading">残業割増率</h2>
+        <p class="hint">割増率は全店舗共通です。残業時間は自動判定せず、登録済みの明示的な残業時間にだけ適用します。</p>
+        <form id="payroll-overtime-form" novalidate>
+          <div class="overtime-fields">
+            <label for="overtime-rate">残業割増率（1.25 = 25%増）
+              <input id="overtime-rate" name="overtimeRate" type="number" min="0" step="any" inputmode="decimal" required disabled>
+            </label>
+          </div>
+          <div class="form-actions"><button id="overtime-save" class="button" type="submit" disabled>残業設定を保存</button></div>
+        </form>
+        <p class="status" id="overtime-status" role="status" aria-live="polite">設定を読み込んでいます…</p>
+      </section>
+    </main>
+  </div>
+  <script>
+    (() => {
+      const storeCreateForm = document.querySelector('#store-create-form');
+      const storeIdInput = document.querySelector('#store-id');
+      const storeNameInput = document.querySelector('#store-name');
+      const storeTimezoneInput = document.querySelector('#store-timezone');
+      const storeCreateSave = document.querySelector('#store-create-save');
+      const storeStatus = document.querySelector('#store-status');
+      const storeList = document.querySelector('#store-list');
+      const storeListStatus = document.querySelector('#store-list-status');
+      const storeEndpoint = '/api/stores';
+      const clockQrStore = document.querySelector('#clock-qr-store');
+      const clockQrDeviceForm = document.querySelector('#clock-qr-device-form');
+      const clockQrDeviceName = document.querySelector('#clock-qr-device-name');
+      const clockQrDeviceRegister = document.querySelector('#clock-qr-device-register');
+      const clockQrDeviceStatus = document.querySelector('#clock-qr-device-status');
+      const clockQrDeviceList = document.querySelector('#clock-qr-device-list');
+      let clockQrDevicesLoadId = 0;
+      const settingsAuditDetails = document.querySelector('#settings-audit-details');
+      const settingsAuditStoreFilter = document.querySelector('#settings-audit-store-filter');
+      const settingsAuditStatus = document.querySelector('#settings-audit-status');
+      const settingsAuditList = document.querySelector('#settings-audit-list');
+      const settingsAuditMore = document.querySelector('#settings-audit-more');
+      const settingsAuditEndpoint = '/api/admin/settings/audit';
+      let settingsAuditLoaded = false;
+      let settingsAuditLoading = false;
+      let settingsAuditCursor = null;
+      const settingsAuditIds = new Set();
+      const settingsAuditStoreNames = new Map();
+      const settingsAuditEntityNames = {
+        shiftRequestDeadlineDay: '希望シフトの提出締切',
+        payrollBreakSettings: '休憩時間',
+        payrollNightSettings: '深夜割増',
+        payrollOvertimeSettings: '残業割増',
+        selfEditWindowMinutes: '本人の勤怠修正期限',
+        passcodeLoginEnabled: 'パスコードログイン',
+        googleLoginEnabled: 'Googleログイン',
+        smtpSettings: 'メール送信設定',
+      };
+      const form = document.querySelector('#deadline-form');
+      const dayInput = document.querySelector('#deadline-day');
+      const saveButton = document.querySelector('#deadline-save');
+      const status = document.querySelector('#deadline-status');
+      const passcodeLoginForm = document.querySelector('#passcode-login-form');
+      const passcodeLoginEnabled = document.querySelector('#passcode-login-enabled');
+      const passcodeLoginSave = document.querySelector('#passcode-login-save');
+      const passcodeLoginStatus = document.querySelector('#passcode-login-status');
+      const passcodeLoginEndpoint = '/api/admin/settings/auth-methods/passcode';
+      const googleLoginForm = document.querySelector('#google-login-form');
+      const googleLoginEnabled = document.querySelector('#google-login-enabled');
+      const googleLoginSave = document.querySelector('#google-login-save');
+      const googleLoginStatus = document.querySelector('#google-login-status');
+      const googleLoginEndpoint = '/api/admin/settings/auth-methods/google';
+      const smtpForm = document.querySelector('#smtp-form');
+      const smtpHost = document.querySelector('#smtp-host');
+      const smtpPort = document.querySelector('#smtp-port');
+      const smtpSender = document.querySelector('#smtp-sender');
+      const smtpSave = document.querySelector('#smtp-save');
+      const smtpPasswordStatus = document.querySelector('#smtp-password-status');
+      const smtpStatus = document.querySelector('#smtp-status');
+      const smtpEndpoint = '/api/admin/settings/smtp';
+      let smtpPasswordConfigured = false;
+      const breakForm = document.querySelector('#payroll-break-form');
+      const breakEnabled = document.querySelector('#break-enabled');
+      const breakRule1Threshold = document.querySelector('#break-rule-1-threshold');
+      const breakRule1Minutes = document.querySelector('#break-rule-1-minutes');
+      const breakRule2Threshold = document.querySelector('#break-rule-2-threshold');
+      const breakRule2Minutes = document.querySelector('#break-rule-2-minutes');
+      const breakSave = document.querySelector('#break-save');
+      const breakStatus = document.querySelector('#break-status');
+      const payrollBreakEndpoint = '/api/admin/settings/payroll-breaks';
+      const nightForm = document.querySelector('#payroll-night-form');
+      const nightStart = document.querySelector('#night-start');
+      const nightEnd = document.querySelector('#night-end');
+      const nightRate = document.querySelector('#night-rate');
+      const nightSave = document.querySelector('#night-save');
+      const nightStatus = document.querySelector('#night-status');
+      const payrollNightEndpoint = '/api/admin/settings/payroll-night';
+      const overtimeForm = document.querySelector('#payroll-overtime-form');
+      const overtimeRate = document.querySelector('#overtime-rate');
+      const overtimeSave = document.querySelector('#overtime-save');
+      const overtimeStatus = document.querySelector('#overtime-status');
+      const payrollOvertimeEndpoint = '/api/admin/settings/payroll-overtime';
+      const selfEditWindowForm = document.querySelector('#self-edit-window-form');
+      const selfEditWindowMinutes = document.querySelector('#self-edit-window-minutes');
+      const selfEditWindowSave = document.querySelector('#self-edit-window-save');
+      const selfEditWindowStatus = document.querySelector('#self-edit-window-status');
+      const selfEditWindowEndpoint = '/api/admin/settings/attendance-edit-window';
+
+      class ApiError extends Error {
+        constructor(statusCode, message) { super(message); this.statusCode = statusCode; }
+      }
+
+      async function api(url, options = {}) {
+        const headers = { ...(options.body ? { 'content-type': 'application/json' } : {}) };
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(options.method)) {
+          const csrf = document.cookie.split(';').map((item) => item.trim()).find((item) => item.startsWith('pallog_csrf='))?.slice('pallog_csrf='.length);
+          if (csrf) headers['x-csrf-token'] = decodeURIComponent(csrf);
+        }
+        const response = await fetch(url, {
+          ...options,
+          credentials: 'same-origin',
+          headers,
+        });
+        if (response.status === 401) {
+          window.location.assign('/login');
+          throw new ApiError(401, 'ログインしてください。');
+        }
+        if (!response.ok) {
+          let message = '';
+          try { const body = await response.json(); if (typeof body.error === 'string') message = body.error; } catch (_) {}
+          throw new ApiError(response.status, message);
+        }
+        if (response.status === 204) return null;
+        return response.json();
+      }
+
+      function showStoreStatus(message, error = false) {
+        storeStatus.textContent = message;
+        storeStatus.classList.toggle('error', error);
+      }
+
+      function validateStore(store) {
+        if (!store || typeof store.storeId !== 'string' || !store.storeId
+          || typeof store.name !== 'string' || !store.name
+          || typeof store.timezone !== 'string' || !store.timezone
+          || !['active', 'inactive'].includes(store.status)) {
+          throw new Error('店舗情報の形式が正しくありません。');
+        }
+        return store;
+      }
+
+      function validateCalendarSetting(setting, expectedStoreId) {
+        if (!setting || typeof setting !== 'object'
+          || setting.storeId !== expectedStoreId
+          || !(setting.calendarId === null || typeof setting.calendarId === 'string')) {
+          throw new Error('Google Calendar設定の形式が正しくありません。');
+        }
+        if (typeof setting.calendarId === 'string' && !isValidCalendarId(setting.calendarId)) {
+          throw new Error('Google Calendar設定の形式が正しくありません。');
+        }
+        return setting;
+      }
+
+      function validateSettingsAuditPage(page) {
+        if (!page || typeof page !== 'object' || !Array.isArray(page.records)
+          || !(page.nextCursor === null || (page.nextCursor
+            && typeof page.nextCursor.beforeCreatedAt === 'string'
+            && typeof page.nextCursor.beforeAuditId === 'string'))) {
+          throw new Error('監査履歴の形式が正しくありません。');
+        }
+        for (const record of page.records) {
+          if (!record || typeof record !== 'object'
+            || !['auditId', 'actorStaffId', 'actorName', 'action', 'entityType', 'entityId', 'createdAt']
+              .every((key) => typeof record[key] === 'string')
+            || !(record.targetStoreId === null || typeof record.targetStoreId === 'string')
+            || !Object.hasOwn(record, 'before') || !Object.hasOwn(record, 'after')) {
+            throw new Error('監査履歴の形式が正しくありません。');
+          }
+        }
+        return page;
+      }
+
+      function createSettingsAuditRecord(record) {
+        const item = document.createElement('li');
+        const title = document.createElement('h3');
+        const context = document.createElement('p');
+        const values = document.createElement('div');
+        const beforeBlock = document.createElement('div');
+        const beforeLabel = document.createElement('strong');
+        const beforeText = document.createElement('pre');
+        const afterBlock = document.createElement('div');
+        const afterLabel = document.createElement('strong');
+        const afterText = document.createElement('pre');
+        const action = record.action === 'global_setting.update'
+          ? '全社設定を更新'
+          : record.action === 'store_setting.update' ? '店舗設定を更新' : record.action;
+        const entity = record.entityType === 'global_setting'
+          ? settingsAuditEntityNames[record.entityId] || record.entityId
+          : settingsAuditStoreNames.get(record.entityId) || record.entityId;
+        const scope = record.targetStoreId
+          ? settingsAuditStoreNames.get(record.targetStoreId) || record.targetStoreId
+          : '全社共通';
+        title.textContent = `${action} · ${entity}`;
+        context.textContent = `${record.createdAt} UTC · ${record.actorName} (${record.actorStaffId}) · 対象: ${scope}`;
+        values.className = 'settings-audit-values';
+        beforeLabel.textContent = '変更前';
+        beforeText.textContent = JSON.stringify(record.before, null, 2);
+        afterLabel.textContent = '変更後';
+        afterText.textContent = JSON.stringify(record.after, null, 2);
+        beforeBlock.append(beforeLabel, beforeText);
+        afterBlock.append(afterLabel, afterText);
+        values.append(beforeBlock, afterBlock);
+        item.append(title, context, values);
+        return item;
+      }
+
+      function appendSettingsAuditRecords(records, replace = false) {
+        if (replace) {
+          settingsAuditIds.clear();
+          settingsAuditList.replaceChildren();
+        }
+        const items = [];
+        for (const record of records) {
+          if (settingsAuditIds.has(record.auditId)) continue;
+          settingsAuditIds.add(record.auditId);
+          items.push(createSettingsAuditRecord(record));
+        }
+        settingsAuditList.append(...items);
+      }
+
+      async function loadSettingsAudit(append = false) {
+        if (settingsAuditLoading || (append && !settingsAuditCursor)) return;
+        settingsAuditLoading = true;
+        settingsAuditStoreFilter.disabled = true;
+        settingsAuditMore.disabled = true;
+        settingsAuditStatus.classList.remove('error');
+        settingsAuditStatus.textContent = append
+          ? '続きの監査履歴を読み込んでいます…'
+          : '監査履歴を読み込んでいます…';
+        settingsAuditMore.hidden = !append && settingsAuditList.childElementCount === 0;
+        settingsAuditMore.textContent = settingsAuditCursor
+          ? 'さらに読み込む'
+          : '再読み込み';
+        const query = new URLSearchParams({ limit: '50' });
+        if (settingsAuditStoreFilter.value) query.set('targetStoreId', settingsAuditStoreFilter.value);
+        if (append && settingsAuditCursor) {
+          query.set('beforeCreatedAt', settingsAuditCursor.beforeCreatedAt);
+          query.set('beforeAuditId', settingsAuditCursor.beforeAuditId);
+        }
+        try {
+          const page = validateSettingsAuditPage(await api(`${settingsAuditEndpoint}?${query.toString()}`));
+          appendSettingsAuditRecords(page.records, !append);
+          settingsAuditCursor = page.nextCursor;
+          settingsAuditLoaded = true;
+          settingsAuditStatus.textContent = settingsAuditList.childElementCount === 0
+            ? '設定変更履歴はありません。'
+            : `${settingsAuditList.childElementCount}件の設定変更履歴を表示しています。`;
+          settingsAuditMore.hidden = !settingsAuditCursor;
+          settingsAuditMore.textContent = 'さらに読み込む';
+        } catch (error) {
+          const retained = settingsAuditList.childElementCount > 0
+            ? ' 取得済みの履歴はそのまま表示しています。'
+            : '';
+          settingsAuditStatus.textContent = `${error instanceof ApiError
+            ? '監査履歴を読み込めませんでした。通信状態を確認してください。'
+            : error.message} ${retained}`.trim();
+          settingsAuditStatus.classList.add('error');
+          settingsAuditMore.textContent = settingsAuditCursor
+            ? '続きの読み込みを再試行'
+            : '再読み込み';
+          settingsAuditMore.hidden = false;
+        } finally {
+          settingsAuditLoading = false;
+          settingsAuditStoreFilter.disabled = false;
+          settingsAuditMore.disabled = false;
+        }
+      }
+
+      function populateSettingsAuditStoreFilter(stores) {
+        const selectedStoreId = settingsAuditStoreFilter.value;
+        settingsAuditStoreNames.clear();
+        for (const store of stores) settingsAuditStoreNames.set(store.storeId, store.name);
+        const allStores = document.createElement('option');
+        allStores.value = '';
+        allStores.textContent = '全社設定と全店舗';
+        const options = [allStores];
+        for (const store of stores) {
+          const option = document.createElement('option');
+          option.value = store.storeId;
+          option.textContent = `${store.name} (${store.storeId})`;
+          options.push(option);
+        }
+        settingsAuditStoreFilter.replaceChildren(...options);
+        settingsAuditStoreFilter.value = stores.some((store) => store.storeId === selectedStoreId)
+          ? selectedStoreId
+          : '';
+      }
+
+      function isValidCalendarId(value) {
+        return typeof value === 'string'
+          && value.length > 0
+          && new TextEncoder().encode(value).length <= 256
+          && value === value.trim()
+          && !/[\u0000-\u001f\u007f-\u009f]/u.test(value);
+      }
+
+      function calendarSettingErrorMessage(error) {
+        if (error instanceof ApiError) {
+          if (error.statusCode === 400) return 'Calendar IDの形式を確認してください。保存済みの値は変更していません。';
+          if (error.statusCode === 422) return 'Googleカレンダーへのアクセス権を確認できませんでした。共有設定を確認してください。保存済みの値は変更していません。';
+          if (error.statusCode === 409) return '管理者のGoogle Calendar連携が必要です。保存済みの値は変更していません。';
+          if (error.statusCode === 502 || error.statusCode === 503) return 'Googleカレンダーを確認できません。時間をおいて再試行してください。保存済みの値は変更していません。';
+        }
+        return error instanceof Error ? error.message : 'Google Calendar設定を更新できませんでした。';
+      }
+
+      function renderStores(stores) {
+        populateSettingsAuditStoreFilter(stores);
+        populateClockQrStore(stores);
+        const rows = stores.map((rawStore) => {
+          const store = validateStore(rawStore);
+          const item = document.createElement('li');
+          const name = document.createElement('strong');
+          const details = document.createElement('small');
+          const renameDetails = document.createElement('details');
+          const renameSummary = document.createElement('summary');
+          const renameForm = document.createElement('form');
+          const renameLabel = document.createElement('label');
+          const renameInput = document.createElement('input');
+          const renameButton = document.createElement('button');
+          const timezoneDetails = document.createElement('details');
+          const timezoneSummary = document.createElement('summary');
+          const timezoneHint = document.createElement('p');
+          const timezoneForm = document.createElement('form');
+          const timezoneLabel = document.createElement('label');
+          const timezoneInput = document.createElement('input');
+          const timezoneButton = document.createElement('button');
+          const statusDetails = document.createElement('details');
+          const statusSummary = document.createElement('summary');
+          const statusHint = document.createElement('p');
+          const statusForm = document.createElement('form');
+          const statusLabel = document.createElement('label');
+          const statusSelect = document.createElement('select');
+          const activeOption = document.createElement('option');
+          const inactiveOption = document.createElement('option');
+          const statusButton = document.createElement('button');
+          const calendarDetails = document.createElement('details');
+          const calendarSummary = document.createElement('summary');
+          const calendarHint = document.createElement('p');
+          const calendarForm = document.createElement('form');
+          const calendarLabel = document.createElement('label');
+          const calendarInput = document.createElement('input');
+          const calendarButton = document.createElement('button');
+          const calendarStatus = document.createElement('p');
+          let calendarLoaded = false;
+          let calendarSaving = false;
+          const calendarEndpoint = `/api/stores/${encodeURIComponent(store.storeId)}/calendar`;
+          name.textContent = store.name;
+          details.textContent = `${store.storeId} · ${store.timezone} · ${store.status === 'active' ? '有効' : '停止中'}`;
+          renameSummary.textContent = '店舗名を変更';
+          renameForm.className = 'store-rename-form';
+          renameForm.dataset.storeId = store.storeId;
+          renameLabel.textContent = '新しい店舗名';
+          renameInput.type = 'text';
+          renameInput.name = 'name';
+          renameInput.maxLength = 120;
+          renameInput.value = store.name;
+          renameInput.required = true;
+          renameLabel.append(renameInput);
+          renameButton.className = 'button secondary';
+          renameButton.type = 'submit';
+          renameButton.textContent = '名前を保存';
+          renameForm.append(renameLabel, renameButton);
+          renameForm.addEventListener('submit', (event) => saveStoreName(event, store, renameInput, renameButton));
+          renameDetails.className = 'store-rename';
+          renameDetails.append(renameSummary, renameForm);
+          timezoneSummary.textContent = 'タイムゾーンを変更';
+          timezoneHint.className = 'hint';
+          timezoneHint.textContent = '保存済み勤怠の日付やUTC時刻、確定シフトの日付は変換されません。';
+          timezoneForm.className = 'store-timezone-form';
+          timezoneForm.dataset.storeId = store.storeId;
+          timezoneLabel.textContent = 'IANAタイムゾーン';
+          timezoneInput.type = 'text';
+          timezoneInput.name = 'timezone';
+          timezoneInput.maxLength = 128;
+          timezoneInput.list = 'store-timezone-options';
+          timezoneInput.value = store.timezone;
+          timezoneInput.required = true;
+          timezoneLabel.append(timezoneInput);
+          timezoneButton.className = 'button secondary';
+          timezoneButton.type = 'submit';
+          timezoneButton.textContent = 'タイムゾーンを保存';
+          timezoneForm.append(timezoneLabel, timezoneButton);
+          timezoneForm.addEventListener('submit', (event) => saveStoreTimezone(event, store, timezoneInput, timezoneButton));
+          timezoneDetails.className = 'store-timezone';
+          timezoneDetails.append(timezoneSummary, timezoneHint, timezoneForm);
+          statusSummary.textContent = '店舗の有効状態を変更';
+          statusHint.className = 'hint';
+          statusHint.textContent = '停止中の店舗はスタッフの打刻先から外れ、新しい打刻を受け付けません。登録済みの記録は保持されます。最後の有効店舗は停止できません。';
+          statusForm.className = 'store-status-form';
+          statusForm.dataset.storeId = store.storeId;
+          statusLabel.textContent = '状態';
+          statusSelect.name = 'status';
+          statusSelect.required = true;
+          activeOption.value = 'active';
+          activeOption.textContent = '有効';
+          inactiveOption.value = 'inactive';
+          inactiveOption.textContent = '停止中';
+          statusSelect.append(activeOption, inactiveOption);
+          statusSelect.value = store.status;
+          statusLabel.append(statusSelect);
+          statusButton.className = 'button secondary';
+          statusButton.type = 'submit';
+          statusButton.textContent = '状態を保存';
+          statusForm.append(statusLabel, statusButton);
+          statusForm.addEventListener('submit', (event) => saveStoreStatus(event, store, statusSelect, statusButton));
+          statusDetails.className = 'store-status';
+          statusDetails.append(statusSummary, statusHint, statusForm);
+          calendarSummary.textContent = 'Google Calendar IDを設定';
+          calendarHint.className = 'hint';
+          calendarHint.textContent = '店舗ごとの共有カレンダーIDを設定します。保存前に連携済み管理者アカウントで読み取り確認します。イベントの同期は別画面から行います。';
+          calendarForm.className = 'store-calendar-form';
+          calendarForm.dataset.storeId = store.storeId;
+          calendarLabel.textContent = 'Google Calendar ID';
+          calendarInput.type = 'text';
+          calendarInput.name = 'calendarId';
+          calendarInput.maxLength = 256;
+          calendarInput.autocomplete = 'off';
+          calendarInput.spellcheck = false;
+          calendarInput.required = true;
+          calendarLabel.append(calendarInput);
+          calendarButton.className = 'button secondary';
+          calendarButton.type = 'submit';
+          calendarButton.textContent = 'Calendar IDを保存';
+          calendarButton.disabled = true;
+          calendarForm.append(calendarLabel, calendarButton);
+          calendarStatus.className = 'status';
+          calendarStatus.setAttribute('role', 'status');
+          calendarStatus.setAttribute('aria-live', 'polite');
+          calendarStatus.textContent = '設定を開くと現在の値を読み込みます。';
+          calendarDetails.className = 'store-calendar';
+          calendarDetails.append(calendarSummary, calendarHint, calendarForm, calendarStatus);
+          const updateCalendarSaveButton = () => {
+            calendarButton.disabled = calendarSaving || !calendarLoaded || !isValidCalendarId(calendarInput.value);
+          };
+          calendarInput.addEventListener('input', updateCalendarSaveButton);
+          calendarDetails.addEventListener('toggle', async () => {
+            if (!calendarDetails.open || calendarLoaded) return;
+            calendarButton.disabled = true;
+            calendarStatus.classList.remove('error');
+            calendarStatus.textContent = 'Calendar IDを読み込んでいます…';
+            try {
+              const setting = validateCalendarSetting(await api(calendarEndpoint), store.storeId);
+              calendarInput.value = setting.calendarId || '';
+              calendarLoaded = true;
+              calendarStatus.textContent = setting.calendarId
+                ? '現在のCalendar IDを読み込みました。'
+                : 'Calendar IDは未設定です。';
+            } catch (error) {
+              calendarStatus.textContent = calendarSettingErrorMessage(error);
+              calendarStatus.classList.add('error');
+            } finally {
+              updateCalendarSaveButton();
+            }
+          });
+          calendarForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (!calendarLoaded || !isValidCalendarId(calendarInput.value)) {
+              calendarStatus.textContent = 'Calendar IDは1〜256 UTF-8 byteで、前後の空白や制御文字を含めず入力してください。';
+              calendarStatus.classList.add('error');
+              updateCalendarSaveButton();
+              return;
+            }
+            calendarSaving = true;
+            updateCalendarSaveButton();
+            calendarStatus.classList.remove('error');
+            calendarStatus.textContent = 'Googleカレンダーの権限を確認して保存しています…';
+            const requestedId = calendarInput.value;
+            let putAccepted = false;
+            try {
+              const saved = validateCalendarSetting(await api(calendarEndpoint, {
+                method: 'PUT',
+                body: JSON.stringify({ calendarId: requestedId }),
+              }), store.storeId);
+              putAccepted = true;
+              if (saved.calendarId !== requestedId) throw new Error('保存結果が入力値と一致しません。');
+              const reloaded = validateCalendarSetting(await api(calendarEndpoint), store.storeId);
+              calendarInput.value = reloaded.calendarId || '';
+              if (reloaded.calendarId !== requestedId) throw new Error('再読込したCalendar IDが入力値と一致しません。');
+              calendarStatus.textContent = '変更後のCalendar IDを読み直しました。';
+              calendarStatus.classList.remove('error');
+            } catch (error) {
+              calendarStatus.textContent = putAccepted
+                ? '保存要求は受理されましたが、現在値を再読込できません。画面を再読み込みして確認してください。'
+                : calendarSettingErrorMessage(error);
+              calendarStatus.classList.add('error');
+            } finally {
+              calendarSaving = false;
+              updateCalendarSaveButton();
+            }
+          });
+          item.append(name, details, renameDetails, timezoneDetails, statusDetails, calendarDetails);
+          return item;
+        });
+        if (rows.length === 0) {
+          const empty = document.createElement('li');
+          empty.textContent = '店舗はまだ登録されていません。';
+          rows.push(empty);
+        }
+        storeList.replaceChildren(...rows);
+      }
+
+      function populateClockQrStore(stores) {
+        const previousStoreId = clockQrStore.value;
+        const activeStores = stores.filter((store) => store.status === 'active');
+        const options = activeStores.map((store) => {
+          const option = document.createElement('option');
+          option.value = store.storeId;
+          option.textContent = `${store.name} (${store.storeId})`;
+          return option;
+        });
+        clockQrStore.replaceChildren(...options);
+        clockQrStore.disabled = activeStores.length === 0;
+        clockQrDeviceName.disabled = activeStores.length === 0;
+        clockQrDeviceRegister.disabled = activeStores.length === 0;
+        if (activeStores.some((store) => store.storeId === previousStoreId)) {
+          clockQrStore.value = previousStoreId;
+        }
+        if (activeStores.length === 0) {
+          clockQrDeviceList.replaceChildren();
+          clockQrDeviceStatus.textContent = '有効な店舗がありません。店舗を登録して有効化してください。';
+        } else {
+          void loadClockQrDevices();
+        }
+      }
+
+      async function loadClockQrDevices() {
+        const storeId = clockQrStore.value;
+        const loadId = ++clockQrDevicesLoadId;
+        clockQrDeviceRegister.disabled = !storeId || clockQrStore.disabled;
+        clockQrDeviceStatus.classList.remove('error');
+        if (!storeId) {
+          clockQrDeviceList.replaceChildren();
+          clockQrDeviceStatus.textContent = '店舗を選択してください。';
+          return;
+        }
+        clockQrDeviceStatus.textContent = '登録済み端末を読み込んでいます…';
+        try {
+          const devices = await api(`/api/admin/stores/${encodeURIComponent(storeId)}/clock-qr-devices`);
+          if (!Array.isArray(devices) || devices.some((device) => !device
+            || typeof device.deviceId !== 'string' || typeof device.deviceName !== 'string'
+            || device.storeId !== storeId || !['active', 'revoked', 'expired'].includes(device.status)
+            || typeof device.createdAt !== 'string')) {
+            throw new Error('端末一覧の応答形式が正しくありません。');
+          }
+          if (loadId !== clockQrDevicesLoadId || storeId !== clockQrStore.value) return;
+          const rows = devices.map((device) => {
+            const item = document.createElement('li');
+            const description = document.createElement('span');
+            const name = document.createElement('strong');
+            const metadata = document.createElement('small');
+            name.textContent = device.deviceName;
+            const statusLabel = device.status === 'active' ? '登録中' : device.status === 'expired' ? '期限切れ' : '解除済み';
+            metadata.textContent = `${statusLabel} · ${device.createdAt}`;
+            description.append(name, metadata);
+            item.append(description);
+            if (device.status === 'active') {
+              const revoke = document.createElement('button');
+              revoke.className = 'button secondary clock-qr-device-revoke';
+              revoke.type = 'button';
+              revoke.dataset.clockQrDeviceRevoke = device.deviceId;
+              revoke.textContent = 'この端末を解除';
+              revoke.addEventListener('click', () => revokeClockQrDevice(storeId, device));
+              item.append(revoke);
+            }
+            return item;
+          });
+          clockQrDeviceList.replaceChildren(...rows);
+          clockQrDeviceStatus.textContent = devices.length
+            ? `${devices.filter((device) => device.status === 'active').length}台が登録中です。`
+            : 'この店舗に登録済み端末はありません。QR表示するタブレットで登録してください。';
+        } catch (error) {
+          if (loadId !== clockQrDevicesLoadId || storeId !== clockQrStore.value) return;
+          clockQrDeviceList.replaceChildren();
+          clockQrDeviceStatus.textContent = error.message || '登録済み端末を読み込めませんでした。';
+          clockQrDeviceStatus.classList.add('error');
+        }
+      }
+
+      async function revokeClockQrDevice(storeId, device) {
+        if (!window.confirm(`${device.deviceName}のQR表示を停止しますか？`)) return;
+        clockQrDeviceRegister.disabled = true;
+        clockQrDeviceStatus.textContent = '端末登録を解除しています…';
+        clockQrDeviceStatus.classList.remove('error');
+        try {
+          await api(`/api/admin/stores/${encodeURIComponent(storeId)}/clock-qr-devices/${encodeURIComponent(device.deviceId)}`, {
+            method: 'DELETE',
+          });
+          await loadClockQrDevices();
+          clockQrDeviceStatus.textContent = `${device.deviceName}の登録を解除しました。`;
+        } catch (error) {
+          clockQrDeviceStatus.textContent = error.message || '端末登録を解除できませんでした。';
+          clockQrDeviceStatus.classList.add('error');
+        } finally {
+          clockQrDeviceRegister.disabled = clockQrStore.disabled;
+        }
+      }
+
+      clockQrStore.addEventListener('change', () => void loadClockQrDevices());
+
+      clockQrDeviceForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const storeId = clockQrStore.value;
+        const deviceName = clockQrDeviceName.value.trim();
+        if (!storeId || !deviceName || clockQrStore.disabled) {
+          clockQrDeviceStatus.textContent = '店舗と端末名を入力してください。';
+          clockQrDeviceStatus.classList.add('error');
+          return;
+        }
+        clockQrDeviceRegister.disabled = true;
+        clockQrDeviceStatus.textContent = 'このブラウザーを登録しています…';
+        clockQrDeviceStatus.classList.remove('error');
+        try {
+          const registered = await api(`/api/clock-kiosk/stores/${encodeURIComponent(storeId)}/enroll`, {
+            method: 'POST',
+            body: JSON.stringify({ deviceName }),
+          });
+          if (!registered || typeof registered.deviceId !== 'string'
+            || registered.storeId !== storeId || typeof registered.deviceName !== 'string'
+            || registered.status !== 'registered') {
+            throw new Error('登録結果を確認できませんでした。');
+          }
+          await loadClockQrDevices();
+          clockQrDeviceStatus.textContent = 'このブラウザーをQR表示端末に登録しました。店舗QRキオスクを開いてください。';
+        } catch (error) {
+          clockQrDeviceStatus.textContent = error instanceof ApiError && error.statusCode === 409
+            ? 'このブラウザーは別店舗に登録済みです。先に登録先店舗で解除してください。'
+            : error.message || 'このブラウザーを端末登録できませんでした。';
+          clockQrDeviceStatus.classList.add('error');
+        } finally {
+          clockQrDeviceRegister.disabled = clockQrStore.disabled;
+        }
+      });
+      async function loadStores() {
+        storeListStatus.textContent = '店舗一覧を読み込んでいます…';
+        storeListStatus.classList.remove('error');
+        try {
+          const stores = await api(storeEndpoint);
+          if (!Array.isArray(stores)) throw new Error('店舗一覧の形式が正しくありません。');
+          renderStores(stores);
+          storeListStatus.textContent = `${stores.length}店舗を表示しています。`;
+          showStoreStatus('店舗を追加できます。');
+          return true;
+        } catch (error) {
+          storeListStatus.textContent = error instanceof ApiError
+            ? '店舗一覧を読み込めませんでした。通信状態を確認してください。'
+            : error.message;
+          storeListStatus.classList.add('error');
+          showStoreStatus('店舗一覧を確認できません。既存店舗との重複に注意してください。', true);
+          return false;
+        } finally {
+          storeCreateSave.disabled = false;
+        }
+      }
+
+      storeCreateForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!storeCreateForm.reportValidity()) return;
+        const payload = {
+          storeId: storeIdInput.value.trim(),
+          name: storeNameInput.value.trim(),
+          timezone: storeTimezoneInput.value.trim(),
+        };
+        if (!payload.storeId || !payload.name || !payload.timezone) {
+          showStoreStatus('店舗ID、店舗名、タイムゾーンを入力してください。', true);
+          return;
+        }
+        storeCreateSave.disabled = true;
+        showStoreStatus('店舗を追加しています…');
+        try {
+          const created = validateStore(await api(storeEndpoint, {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          }));
+          if (created.storeId !== payload.storeId || created.name !== payload.name || created.timezone !== payload.timezone) {
+            throw new Error('保存結果が入力値と一致しません。');
+          }
+          storeCreateForm.reset();
+          const listed = await loadStores();
+          showStoreStatus(listed
+            ? `${created.name}（${created.storeId}）を追加しました。`
+            : '店舗は追加しましたが、一覧を更新できませんでした。再読み込みしてください。', !listed);
+        } catch (error) {
+          showStoreStatus(error instanceof ApiError && error.statusCode === 409
+            ? '同じ店舗IDまたは店舗名が登録済みです。'
+            : error instanceof ApiError && error.statusCode === 400
+              ? '店舗ID・店舗名・IANAタイムゾーンを確認してください。'
+              : error instanceof ApiError
+                ? '店舗を作成できませんでした。既存店舗の情報は変更していません。'
+                : error.message || '店舗を作成できませんでした。', true);
+        } finally {
+          storeCreateSave.disabled = false;
+        }
+      });
+
+      async function saveStoreName(event, store, input, button) {
+        event.preventDefault();
+        const name = input.value.trim();
+        if (!name) {
+          showStoreStatus('店舗名を入力してください。', true);
+          return;
+        }
+        button.disabled = true;
+        showStoreStatus(`${store.name}の店舗名を更新しています…`);
+        try {
+          const renamed = validateStore(await api(`/api/stores/${encodeURIComponent(store.storeId)}/name`, {
+            method: 'PATCH',
+            body: JSON.stringify({ name }),
+          }));
+          if (renamed.storeId !== store.storeId || renamed.name !== name
+            || renamed.timezone !== store.timezone || renamed.status !== store.status) {
+            throw new Error('保存結果が入力値と一致しません。');
+          }
+          const listed = await loadStores();
+          showStoreStatus(listed
+            ? `${store.name}を${name}へ変更しました。`
+            : '店舗名は変更しましたが、一覧を更新できませんでした。再読み込みしてください。', !listed);
+        } catch (error) {
+          showStoreStatus(error instanceof ApiError && error.statusCode === 409
+            ? '同じ店舗名が登録済みです。'
+            : error instanceof ApiError && error.statusCode === 400
+              ? '店舗名を確認してください。'
+              : error instanceof ApiError && error.statusCode === 404
+                ? '店舗が見つかりません。一覧を再読み込みしてください。'
+                : error instanceof ApiError
+                  ? '店舗名を更新できませんでした。保存済みの名前は変更していません。'
+                  : error.message || '店舗名を更新できませんでした。', true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function saveStoreTimezone(event, store, input, button) {
+        event.preventDefault();
+        const timezone = input.value.trim();
+        if (!timezone) {
+          showStoreStatus('IANAタイムゾーンを入力してください。', true);
+          return;
+        }
+        button.disabled = true;
+        showStoreStatus(`${store.name}のタイムゾーンを更新しています…`);
+        try {
+          const updated = validateStore(await api(`/api/stores/${encodeURIComponent(store.storeId)}/timezone`, {
+            method: 'PATCH',
+            body: JSON.stringify({ timezone }),
+          }));
+          if (updated.storeId !== store.storeId || updated.name !== store.name
+            || updated.timezone !== timezone || updated.status !== store.status) {
+            throw new Error('保存結果が入力値と一致しません。');
+          }
+          const listed = await loadStores();
+          showStoreStatus(listed
+            ? `${store.name}のタイムゾーンを${timezone}へ更新しました。保存済みの日付や勤怠記録は変わりません。`
+            : 'タイムゾーンは更新しましたが、一覧を更新できませんでした。再読み込みしてください。', !listed);
+        } catch (error) {
+          showStoreStatus(error instanceof ApiError && error.statusCode === 400
+            ? '有効なIANAタイムゾーンを入力してください。'
+            : error instanceof ApiError && error.statusCode === 404
+              ? '店舗が見つかりません。一覧を再読み込みしてください。'
+              : error instanceof ApiError
+                ? 'タイムゾーンを更新できませんでした。保存済みの設定は変更していません。'
+                : error.message || 'タイムゾーンを更新できませんでした。', true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function saveStoreStatus(event, store, select, button) {
+        event.preventDefault();
+        const status = select.value;
+        if (!['active', 'inactive'].includes(status)) {
+          select.value = store.status;
+          showStoreStatus('店舗の有効状態を選択してください。', true);
+          return;
+        }
+        if (status === store.status) {
+          showStoreStatus(`${store.name}の状態は変更されていません。`);
+          return;
+        }
+        button.disabled = true;
+        showStoreStatus(`${store.name}の状態を更新しています…`);
+        try {
+          const updated = validateStore(await api(`/api/stores/${encodeURIComponent(store.storeId)}/status`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status }),
+          }));
+          if (updated.storeId !== store.storeId || updated.name !== store.name
+            || updated.timezone !== store.timezone || updated.status !== status) {
+            throw new Error('保存結果が入力値と一致しません。');
+          }
+          const listed = await loadStores();
+          const statusLabel = status === 'active' ? '有効' : '停止中';
+          showStoreStatus(listed
+            ? `${store.name}を${statusLabel}に変更しました。`
+            : `${store.name}は${statusLabel}になりましたが、一覧を更新できません。再読み込みしてください。`, !listed);
+        } catch (error) {
+          if (error instanceof ApiError) {
+            select.value = store.status;
+            showStoreStatus(error.statusCode === 409
+              ? '最後の有効店舗は停止できません。'
+              : error.statusCode === 400
+                ? '店舗の有効状態を確認してください。'
+                : error.statusCode === 404
+                  ? '店舗が見つかりません。一覧を再読み込みしてください。'
+                  : '店舗の状態を更新できませんでした。保存済みの状態は変更していません。', true);
+          } else {
+            const listed = await loadStores();
+            showStoreStatus(listed
+              ? '通信エラーのため状態を確定できません。店舗一覧に表示された現在の状態を確認してください。'
+              : '通信エラーのため店舗状態を確認できません。再読み込みしてください。', true);
+          }
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function showStatus(message, error = false) {
+        status.textContent = message;
+        status.classList.toggle('error', error);
+      }
+
+      function showPasscodeLoginStatus(message, error = false) {
+        passcodeLoginStatus.textContent = message;
+        passcodeLoginStatus.classList.toggle('error', error);
+      }
+
+      function validatePasscodeLoginSetting(setting) {
+        if (!setting || typeof setting.enabled !== 'boolean') {
+          throw new Error('パスコードログイン設定の形式が正しくありません。');
+        }
+        return setting;
+      }
+
+      async function loadPasscodeLoginSetting() {
+        passcodeLoginEnabled.disabled = true;
+        passcodeLoginSave.disabled = true;
+        showPasscodeLoginStatus('設定を読み込んでいます…');
+        try {
+          const setting = validatePasscodeLoginSetting(await api(passcodeLoginEndpoint));
+          passcodeLoginEnabled.checked = setting.enabled;
+          passcodeLoginEnabled.disabled = false;
+          passcodeLoginSave.disabled = false;
+          showPasscodeLoginStatus(setting.enabled
+            ? 'パスコードログインは有効です。'
+            : 'パスコードログインは無効です。');
+        } catch (error) {
+          showPasscodeLoginStatus(error instanceof ApiError
+            ? 'パスコードログイン設定を読み込めませんでした。通信状態を確認してください。'
+            : error.message, true);
+        }
+      }
+
+      passcodeLoginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const setting = { enabled: passcodeLoginEnabled.checked };
+        passcodeLoginSave.disabled = true;
+        showPasscodeLoginStatus('ログイン方式を保存しています…');
+        try {
+          const saved = validatePasscodeLoginSetting(await api(passcodeLoginEndpoint, {
+            method: 'PUT',
+            body: JSON.stringify(setting)
+          }));
+          if (saved.enabled !== setting.enabled) throw new Error('保存結果が入力値と一致しません。');
+          showPasscodeLoginStatus(setting.enabled
+            ? 'パスコードログインを有効にしました。'
+            : 'パスコードログインを無効にしました。');
+        } catch (error) {
+          const message = error instanceof ApiError && error.statusCode === 409
+            ? 'Googleログインが無効のため、最後のログイン方式は無効にできません。'
+            : error instanceof ApiError && error.statusCode === 400
+              ? 'パスコードログイン設定が正しくありません。'
+              : error instanceof ApiError
+                ? 'パスコードログイン設定を保存できませんでした。保存済みの値は変更していません。'
+                : error.message || 'パスコードログイン設定を保存できませんでした。';
+          await loadPasscodeLoginSetting();
+          showPasscodeLoginStatus(message, true);
+        } finally {
+          passcodeLoginSave.disabled = passcodeLoginEnabled.disabled;
+        }
+      });
+
+      function showGoogleLoginStatus(message, error = false) {
+        googleLoginStatus.textContent = message;
+        googleLoginStatus.classList.toggle('error', error);
+      }
+
+      function validateGoogleLoginSetting(setting) {
+        if (!setting || typeof setting.enabled !== 'boolean' || typeof setting.configured !== 'boolean'
+          || typeof setting.effective !== 'boolean' || setting.effective !== (setting.enabled && setting.configured)) {
+          throw new Error('Googleログイン設定の形式が正しくありません。');
+        }
+        return setting;
+      }
+
+      async function loadGoogleLoginSetting() {
+        googleLoginEnabled.disabled = true;
+        googleLoginSave.disabled = true;
+        showGoogleLoginStatus('設定を読み込んでいます…');
+        try {
+          const setting = validateGoogleLoginSetting(await api(googleLoginEndpoint));
+          googleLoginEnabled.checked = setting.enabled;
+          googleLoginEnabled.disabled = !setting.configured;
+          googleLoginSave.disabled = !setting.configured;
+          showGoogleLoginStatus(!setting.configured
+            ? 'OIDCが未設定です。設定後にGoogleログインを有効にできます。'
+            : setting.effective
+              ? 'Googleログインは有効です。'
+              : 'Googleログインは無効です。');
+        } catch (error) {
+          showGoogleLoginStatus(error instanceof ApiError
+            ? 'Googleログイン設定を読み込めませんでした。通信状態を確認してください。'
+            : error.message, true);
+        }
+      }
+
+      googleLoginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const setting = { enabled: googleLoginEnabled.checked };
+        googleLoginEnabled.disabled = true;
+        googleLoginSave.disabled = true;
+        showGoogleLoginStatus('ログイン方式を保存しています…');
+        try {
+          const saved = validateGoogleLoginSetting(await api(googleLoginEndpoint, {
+            method: 'PUT',
+            body: JSON.stringify(setting)
+          }));
+          if (saved.enabled !== setting.enabled) throw new Error('保存結果が入力値と一致しません。');
+          googleLoginEnabled.disabled = !saved.configured;
+          googleLoginSave.disabled = !saved.configured;
+          showGoogleLoginStatus(saved.effective
+            ? 'Googleログインを有効にしました。'
+            : 'Googleログインを無効にしました。');
+        } catch (error) {
+          const message = error instanceof ApiError && error.statusCode === 409
+            ? error.message.includes('not configured')
+              ? 'Googleログインを有効にするには、OIDCの設定が必要です。'
+              : 'パスコードログインが無効のため、最後のログイン方式は無効にできません。'
+            : error instanceof ApiError && error.statusCode === 400
+              ? 'Googleログイン設定が正しくありません。'
+              : error instanceof ApiError
+                ? 'Googleログイン設定を保存できませんでした。保存済みの値は変更していません。'
+                : error.message || 'Googleログイン設定を保存できませんでした。';
+          await loadGoogleLoginSetting();
+          showGoogleLoginStatus(message, true);
+        } finally {
+          googleLoginSave.disabled = googleLoginEnabled.disabled;
+        }
+      });
+
+      function showSmtpStatus(message, error = false) {
+        smtpStatus.textContent = message;
+        smtpStatus.classList.toggle('error', error);
+      }
+
+      function showSmtpPasswordStatus(configured) {
+        smtpPasswordStatus.textContent = configured
+          ? 'サーバー環境変数 PALLOG_SMTP_PASSWORD は設定済みです。値は表示しません。'
+          : 'サーバー環境変数 PALLOG_SMTP_PASSWORD が未設定です。設定後にアプリを再起動してください。';
+        smtpPasswordStatus.classList.toggle('error', !configured);
+      }
+
+      function validateSmtpSettings(setting) {
+        if (!setting || typeof setting.passwordConfigured !== 'boolean') {
+          throw new Error('メール送信設定の形式が正しくありません。');
+        }
+        const empty = setting.host === null && setting.port === null && setting.sender === null;
+        if (!empty && (typeof setting.host !== 'string' || !Number.isSafeInteger(setting.port)
+          || setting.port < 1 || setting.port > 65535 || typeof setting.sender !== 'string')) {
+          throw new Error('メール送信設定の形式が正しくありません。');
+        }
+        return setting;
+      }
+
+      async function loadSmtpSettings() {
+        smtpHost.disabled = true;
+        smtpPort.disabled = true;
+        smtpSender.disabled = true;
+        smtpSave.disabled = true;
+        showSmtpStatus('設定を読み込んでいます…');
+        try {
+          const setting = validateSmtpSettings(await api(smtpEndpoint));
+          smtpPasswordConfigured = setting.passwordConfigured;
+          smtpHost.value = setting.host || '';
+          smtpPort.value = setting.port === null ? '' : String(setting.port);
+          smtpSender.value = setting.sender || '';
+          smtpHost.disabled = false;
+          smtpPort.disabled = false;
+          smtpSender.disabled = false;
+          smtpSave.disabled = !smtpPasswordConfigured;
+          showSmtpPasswordStatus(smtpPasswordConfigured);
+          showSmtpStatus(setting.host === null
+            ? 'SMTP接続先は未登録です。'
+            : `SMTP接続先: ${setting.host}:${setting.port} · 送信元: ${setting.sender}`);
+        } catch (error) {
+          showSmtpPasswordStatus(false);
+          showSmtpStatus(error instanceof ApiError
+            ? 'メール送信設定を読み込めませんでした。通信状態を確認してください。'
+            : error.message, true);
+        }
+      }
+
+      smtpForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!smtpForm.reportValidity()) return;
+        if (!smtpPasswordConfigured) {
+          showSmtpStatus('サーバー環境変数を設定してから保存してください。', true);
+          return;
+        }
+        const setting = {
+          host: smtpHost.value,
+          port: Number(smtpPort.value),
+          sender: smtpSender.value,
+        };
+        smtpSave.disabled = true;
+        showSmtpStatus('メール送信設定を保存しています…');
+        try {
+          const saved = validateSmtpSettings(await api(smtpEndpoint, {
+            method: 'PUT',
+            body: JSON.stringify(setting),
+          }));
+          if (saved.host !== setting.host || saved.port !== setting.port || saved.sender !== setting.sender
+            || saved.passwordConfigured !== true) {
+            throw new Error('保存結果が入力値と一致しません。');
+          }
+          showSmtpStatus('メール送信設定を保存しました。SMTPパスワードはサーバー環境から読み込みます。');
+        } catch (error) {
+          const message = error instanceof ApiError && error.statusCode === 400
+            ? 'SMTPホスト、ポート、送信元メールアドレスを確認してください。'
+            : error instanceof ApiError && error.statusCode === 503
+              ? 'サーバー環境変数 PALLOG_SMTP_PASSWORD が未設定です。設定後にアプリを再起動してください。'
+              : error instanceof ApiError
+                ? 'メール送信設定を保存できませんでした。保存済みの値は変更していません。'
+                : error.message || 'メール送信設定を保存できませんでした。';
+          await loadSmtpSettings();
+          showSmtpStatus(message, true);
+        } finally {
+          smtpSave.disabled = !smtpPasswordConfigured;
+        }
+      });
+
+      function validateSetting(setting) {
+        if (!setting || !(setting.day === null || (Number.isSafeInteger(setting.day) && setting.day >= 1 && setting.day <= 31))) {
+          throw new Error('締切設定の形式が正しくありません。');
+        }
+        return setting;
+      }
+
+      async function loadSetting() {
+        dayInput.disabled = true;
+        saveButton.disabled = true;
+        showStatus('設定を読み込んでいます…');
+        try {
+          const setting = validateSetting(await api('/api/admin/settings/shift-request-deadline'));
+          dayInput.value = setting.day === null ? '' : String(setting.day);
+          dayInput.disabled = false;
+          saveButton.disabled = false;
+          showStatus(setting.day === null ? '締切は未設定です。保存すると全店舗へ反映されます。' : `全店舗共通 · 毎月${setting.day}日`);
+        } catch (error) {
+          showStatus(error instanceof ApiError ? '全社共通の締切設定を読み込めませんでした。通信状態を確認してください。' : error.message, true);
+        }
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const day = Number(dayInput.value);
+        if (!Number.isSafeInteger(day) || day < 1 || day > 31) {
+          showStatus('締切日は1〜31の整数で入力してください。', true);
+          return;
+        }
+        saveButton.disabled = true;
+        showStatus('全社共通の締切を保存しています…');
+        try {
+          const setting = validateSetting(await api('/api/admin/settings/shift-request-deadline', { method: 'PUT', body: JSON.stringify({ day }) }));
+          if (setting.day !== day) throw new Error('保存結果が入力値と一致しません。');
+          showStatus(`毎月${day}日を全店舗共通の締切として保存しました。`);
+        } catch (error) {
+          const message = error instanceof ApiError && error.statusCode === 400
+            ? '締切日は1〜31の整数で入力してください。'
+            : error instanceof ApiError
+              ? '締切を保存できませんでした。保存済みの値は変更していません。'
+              : error.message || '締切を保存できませんでした。';
+          await loadSetting();
+          showStatus(message, true);
+        } finally {
+          saveButton.disabled = dayInput.disabled;
+        }
+      });
+
+      function showBreakStatus(message, error = false) {
+        breakStatus.textContent = message;
+        breakStatus.classList.toggle('error', error);
+      }
+
+      function validateBreakSetting(setting) {
+        const valid = setting
+          && typeof setting.autoBreakEnabled === 'boolean'
+          && Number.isFinite(setting.breakRule1ThresholdHours)
+          && setting.breakRule1ThresholdHours >= 0
+          && Number.isFinite(setting.breakRule1ThresholdHours * 60)
+          && Number.isFinite(setting.breakRule1Minutes)
+          && setting.breakRule1Minutes >= 0 && setting.breakRule1Minutes <= 1440
+          && Number.isFinite(setting.breakRule2ThresholdHours)
+          && setting.breakRule2ThresholdHours > setting.breakRule1ThresholdHours
+          && Number.isFinite(setting.breakRule2ThresholdHours * 60)
+          && Number.isFinite(setting.breakRule2Minutes)
+          && setting.breakRule2Minutes >= 0 && setting.breakRule2Minutes <= 1440;
+        if (!valid) throw new Error('休憩設定の形式が正しくありません。');
+        return setting;
+      }
+
+      function breakFormInputs() {
+        return [breakEnabled, breakRule1Threshold, breakRule1Minutes, breakRule2Threshold, breakRule2Minutes];
+      }
+
+      async function loadBreakSetting() {
+        breakFormInputs().forEach((input) => { input.disabled = true; });
+        breakSave.disabled = true;
+        showBreakStatus('設定を読み込んでいます…');
+        try {
+          const setting = validateBreakSetting(await api(payrollBreakEndpoint));
+          breakEnabled.checked = setting.autoBreakEnabled;
+          breakRule1Threshold.value = String(setting.breakRule1ThresholdHours);
+          breakRule1Minutes.value = String(setting.breakRule1Minutes);
+          breakRule2Threshold.value = String(setting.breakRule2ThresholdHours);
+          breakRule2Minutes.value = String(setting.breakRule2Minutes);
+          breakFormInputs().forEach((input) => { input.disabled = false; });
+          breakSave.disabled = false;
+          showBreakStatus(setting.autoBreakEnabled ? '全店舗共通 · 自動休憩は有効です。' : '全店舗共通 · 自動休憩は無効です。');
+        } catch (error) {
+          showBreakStatus(error instanceof ApiError ? '全社共通の休憩設定を読み込めませんでした。通信状態を確認してください。' : error.message, true);
+        }
+      }
+
+      breakForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!breakForm.reportValidity()) return;
+        const setting = {
+          autoBreakEnabled: breakEnabled.checked,
+          breakRule1ThresholdHours: Number(breakRule1Threshold.value),
+          breakRule1Minutes: Number(breakRule1Minutes.value),
+          breakRule2ThresholdHours: Number(breakRule2Threshold.value),
+          breakRule2Minutes: Number(breakRule2Minutes.value),
+        };
+        try { validateBreakSetting(setting); }
+        catch (error) { showBreakStatus(error.message, true); return; }
+        breakSave.disabled = true;
+        showBreakStatus('全店舗共通の休憩設定を保存しています…');
+        try {
+          const saved = validateBreakSetting(await api(payrollBreakEndpoint, { method: 'PUT', body: JSON.stringify(setting) }));
+          if (JSON.stringify(saved) !== JSON.stringify(setting)) throw new Error('保存結果が入力値と一致しません。');
+          showBreakStatus('全店舗共通の休憩設定を保存しました。以後の打刻に適用されます。');
+        } catch (error) {
+          const message = error instanceof ApiError && error.statusCode === 400
+            ? '時間は0以上、2つ目の勤務時間は1つ目より大きく、休憩は0〜1440分で入力してください。'
+            : error instanceof ApiError
+              ? '休憩設定を保存できませんでした。保存済みの値は変更していません。'
+              : error.message || '休憩設定を保存できませんでした。';
+          await loadBreakSetting();
+          showBreakStatus(message, true);
+        } finally {
+          breakSave.disabled = breakFormInputs().some((input) => input.disabled);
+        }
+      });
+
+      function showNightStatus(message, error = false) {
+        nightStatus.textContent = message;
+        nightStatus.classList.toggle('error', error);
+      }
+
+      function validateNightSetting(setting) {
+        const valid = setting
+          && Number.isSafeInteger(setting.nightShiftStartMinute)
+          && setting.nightShiftStartMinute >= 0 && setting.nightShiftStartMinute < 1440
+          && Number.isSafeInteger(setting.nightShiftEndMinute)
+          && setting.nightShiftEndMinute >= 0 && setting.nightShiftEndMinute < 1440
+          && setting.nightShiftStartMinute !== setting.nightShiftEndMinute
+          && Number.isFinite(setting.nightShiftRate)
+          && setting.nightShiftRate >= 1 && setting.nightShiftRate <= 10;
+        if (!valid) throw new Error('深夜設定の形式が正しくありません。');
+        return setting;
+      }
+
+      function minuteToTime(minute) {
+        return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+      }
+
+      function timeToMinute(value) {
+        const match = /^(\d{2}):(\d{2})$/.exec(value);
+        if (!match) throw new Error('深夜時間を入力してください。');
+        return Number(match[1]) * 60 + Number(match[2]);
+      }
+
+      function nightFormInputs() { return [nightStart, nightEnd, nightRate]; }
+
+      async function loadNightSetting() {
+        nightFormInputs().forEach((input) => { input.disabled = true; });
+        nightSave.disabled = true;
+        showNightStatus('設定を読み込んでいます…');
+        try {
+          const setting = validateNightSetting(await api(payrollNightEndpoint));
+          nightStart.value = minuteToTime(setting.nightShiftStartMinute);
+          nightEnd.value = minuteToTime(setting.nightShiftEndMinute);
+          nightRate.value = String(setting.nightShiftRate);
+          nightFormInputs().forEach((input) => { input.disabled = false; });
+          nightSave.disabled = false;
+          showNightStatus(`全店舗共通 · ${nightStart.value}〜${nightEnd.value} · ${setting.nightShiftRate}倍`);
+        } catch (error) {
+          showNightStatus(error instanceof ApiError ? '全社共通の深夜設定を読み込めませんでした。通信状態を確認してください。' : error.message, true);
+        }
+      }
+
+      nightForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!nightForm.reportValidity()) return;
+        let setting;
+        try {
+          setting = validateNightSetting({
+            nightShiftStartMinute: timeToMinute(nightStart.value),
+            nightShiftEndMinute: timeToMinute(nightEnd.value),
+            nightShiftRate: Number(nightRate.value),
+          });
+        } catch (error) { showNightStatus(error.message, true); return; }
+        nightSave.disabled = true;
+        showNightStatus('全店舗共通の深夜設定を保存しています…');
+        try {
+          const saved = validateNightSetting(await api(payrollNightEndpoint, { method: 'PUT', body: JSON.stringify(setting) }));
+          if (JSON.stringify(saved) !== JSON.stringify(setting)) throw new Error('保存結果が入力値と一致しません。');
+          showNightStatus(`全店舗共通 · ${nightStart.value}〜${nightEnd.value} · ${setting.nightShiftRate}倍で保存しました。`);
+        } catch (error) {
+          const message = error instanceof ApiError && error.statusCode === 400
+            ? '開始と終了は異なる時刻を選び、割増率は1〜10で入力してください。'
+            : error instanceof ApiError
+              ? '深夜設定を保存できませんでした。保存済みの値は変更していません。'
+              : error.message || '深夜設定を保存できませんでした。';
+          await loadNightSetting();
+          showNightStatus(message, true);
+        } finally {
+          nightSave.disabled = nightFormInputs().some((input) => input.disabled);
+        }
+      });
+
+      function showOvertimeStatus(message, error = false) {
+        overtimeStatus.textContent = message;
+        overtimeStatus.classList.toggle('error', error);
+      }
+
+      function showSelfEditWindowStatus(message, error = false) {
+        selfEditWindowStatus.textContent = message;
+        selfEditWindowStatus.classList.toggle('error', error);
+      }
+
+      function validateSelfEditWindow(setting) {
+        if (!setting || !Number.isSafeInteger(setting.selfEditWindowMinutes)
+          || setting.selfEditWindowMinutes < 0 || setting.selfEditWindowMinutes > 1440) {
+          throw new Error('本人による勤怠修正の期限は0〜1440分の整数で入力してください。');
+        }
+        return setting;
+      }
+
+      async function loadSelfEditWindow() {
+        selfEditWindowMinutes.disabled = true;
+        selfEditWindowSave.disabled = true;
+        showSelfEditWindowStatus('設定を読み込んでいます…');
+        try {
+          const setting = validateSelfEditWindow(await api(selfEditWindowEndpoint));
+          selfEditWindowMinutes.value = String(setting.selfEditWindowMinutes);
+          selfEditWindowMinutes.disabled = false;
+          selfEditWindowSave.disabled = false;
+          showSelfEditWindowStatus(setting.selfEditWindowMinutes === 0
+            ? '全店舗共通 · 本人による修正は無効です。'
+            : `全店舗共通 · 打刻後${setting.selfEditWindowMinutes}分まで本人が修正できます。`);
+        } catch (error) {
+          showSelfEditWindowStatus(error instanceof ApiError
+            ? '本人の修正期限を読み込めませんでした。通信状態を確認してください。'
+            : error.message, true);
+        }
+      }
+
+      selfEditWindowForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!selfEditWindowForm.reportValidity()) return;
+        let setting;
+        try {
+          setting = validateSelfEditWindow({ selfEditWindowMinutes: Number(selfEditWindowMinutes.value) });
+        } catch (error) { showSelfEditWindowStatus(error.message, true); return; }
+        selfEditWindowSave.disabled = true;
+        showSelfEditWindowStatus('全店舗共通の本人修正期限を保存しています…');
+        try {
+          const saved = validateSelfEditWindow(await api(selfEditWindowEndpoint, { method: 'PUT', body: JSON.stringify(setting) }));
+          if (JSON.stringify(saved) !== JSON.stringify(setting)) throw new Error('保存結果が入力値と一致しません。');
+          showSelfEditWindowStatus(setting.selfEditWindowMinutes === 0
+            ? '保存しました。全店舗で本人による修正が無効になりました。'
+            : `保存しました。全店舗で打刻後${setting.selfEditWindowMinutes}分まで本人が修正できます。`);
+        } catch (error) {
+          const message = error instanceof ApiError && error.statusCode === 400
+            ? '修正可能時間は0〜1440分の整数で入力してください。'
+            : error instanceof ApiError
+              ? '本人修正期限を保存できませんでした。保存済みの値は変更していません。'
+              : error.message || '本人修正期限を保存できませんでした。';
+          await loadSelfEditWindow();
+          showSelfEditWindowStatus(message, true);
+        } finally {
+          selfEditWindowSave.disabled = selfEditWindowMinutes.disabled;
+        }
+      });
+
+      function validateOvertimeSetting(setting) {
+        const valid = setting
+          && Number.isFinite(setting.overtimeRate)
+          && setting.overtimeRate > 0;
+        if (!valid) throw new Error('残業割増率は0より大きい有限値で入力してください。');
+        return setting;
+      }
+
+      async function loadOvertimeSetting() {
+        overtimeRate.disabled = true;
+        overtimeSave.disabled = true;
+        showOvertimeStatus('設定を読み込んでいます…');
+        try {
+          const setting = validateOvertimeSetting(await api(payrollOvertimeEndpoint));
+          overtimeRate.value = String(setting.overtimeRate);
+          overtimeRate.disabled = false;
+          overtimeSave.disabled = false;
+          showOvertimeStatus(`全店舗共通 · ${setting.overtimeRate}倍（登録済みの残業時間に適用）`);
+        } catch (error) {
+          showOvertimeStatus(error instanceof ApiError ? '全社共通の残業設定を読み込めませんでした。通信状態を確認してください。' : error.message, true);
+        }
+      }
+
+      overtimeForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!overtimeForm.reportValidity()) return;
+        let setting;
+        try { setting = validateOvertimeSetting({ overtimeRate: Number(overtimeRate.value) }); }
+        catch (error) { showOvertimeStatus(error.message, true); return; }
+        overtimeSave.disabled = true;
+        showOvertimeStatus('全店舗共通の残業割増率を保存しています…');
+        try {
+          const saved = validateOvertimeSetting(await api(payrollOvertimeEndpoint, { method: 'PUT', body: JSON.stringify(setting) }));
+          if (JSON.stringify(saved) !== JSON.stringify(setting)) throw new Error('保存結果が入力値と一致しません。');
+          showOvertimeStatus(`全店舗共通 · ${setting.overtimeRate}倍で保存しました。残業時間は自動判定しません。`);
+        } catch (error) {
+          const message = error instanceof ApiError && error.statusCode === 400
+            ? '残業割増率は0より大きい有限値で入力してください。'
+            : error instanceof ApiError
+              ? '残業設定を保存できませんでした。保存済みの値は変更していません。'
+              : error.message || '残業設定を保存できませんでした。';
+          await loadOvertimeSetting();
+          showOvertimeStatus(message, true);
+        } finally {
+          overtimeSave.disabled = overtimeRate.disabled;
+        }
+      });
+
+      settingsAuditDetails.addEventListener('toggle', () => {
+        if (settingsAuditDetails.open && !settingsAuditLoaded) void loadSettingsAudit();
+      });
+      settingsAuditStoreFilter.addEventListener('change', () => {
+        if (!settingsAuditDetails.open) return;
+        settingsAuditLoaded = false;
+        settingsAuditCursor = null;
+        void loadSettingsAudit();
+      });
+      settingsAuditMore.addEventListener('click', () => {
+        void loadSettingsAudit(Boolean(settingsAuditCursor));
+      });
+
+      loadStores();
+      loadSetting();
+      loadBreakSetting();
+      loadNightSetting();
+      loadOvertimeSetting();
+      loadSelfEditWindow();
+      loadPasscodeLoginSetting();
+      loadGoogleLoginSetting();
+      loadSmtpSettings();
+    })();
+  </script>
+  <script src="/admin-shell.js" defer></script>
+</body>
+</html>

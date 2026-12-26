@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | 打刻</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #263128; background: #f4f6ef; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px; }
+    main { width: min(100%, 440px); padding: 28px; border: 1px solid #e0e6dc; border-radius: 18px; background: #fff; box-shadow: 0 4px 18px rgb(34 50 32 / 6%); }
+    h1 { margin: 0; font-size: 1.5rem; }
+    p { color: #69756b; line-height: 1.6; }
+    form { display: grid; gap: 16px; margin-top: 24px; }
+    label { display: grid; gap: 7px; font-size: .95rem; font-weight: 650; }
+    select, button, .login-link { width: 100%; min-height: 48px; padding: 11px 12px; border: 1px solid #cfd8cb; border-radius: 9px; font: inherit; }
+    select:focus, button:focus-visible, .login-link:focus-visible { outline: 3px solid #a8c696; outline-offset: 2px; }
+    button { border: 0; background: #4f7545; color: #fff; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .store-name { margin: 0; color: #263128; font-weight: 700; }
+    #status { min-height: 1.5em; margin: 18px 0 0; }
+    #status.error, #membership-status.error { color: #a53636; }
+    #login-panel { margin-top: 18px; }
+    .login-link { display: flex; align-items: center; justify-content: center; color: #263128; text-decoration: none; font-weight: 700; }
+    .help-link { display: block; margin-top: 14px; color: #4f7545; text-align: center; font-weight: 650; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>出勤打刻</h1>
+    <p id="intro">所属店舗を選んで出勤を記録します。</p>
+    <section id="login-panel" hidden>
+      <p>打刻するにはログインしてください。ログイン後、この画面に戻ってください。</p>
+      <a class="login-link" href="/login">ログインへ</a>
+    </section>
+    <section id="membership-panel" hidden aria-labelledby="membership-title">
+      <h2 id="membership-title">管理者アカウントの所属店舗</h2>
+      <p>管理者本人が勤務する店舗を選んで、このアカウントを所属に追加します。</p>
+      <form id="membership-form">
+        <label for="membership-store-picker">勤務する店舗
+          <select id="membership-store-picker" required></select>
+        </label>
+        <button id="membership-submit" type="submit" disabled>この店舗に所属して打刻する</button>
+      </form>
+      <p id="membership-status" role="status" aria-live="polite"></p>
+      <p>退勤時の給与計算には時給と標準交通費の設定が必要です。スタッフ設定で実際の値を登録してください。</p>
+    </section>
+    <form id="clock-form" hidden>
+      <label id="store-picker-label" for="store-picker">店舗
+        <select id="store-picker" name="storeId" required></select>
+      </label>
+      <p id="qr-store" class="store-name" hidden></p>
+      <button id="clock-in" type="submit">出勤する</button>
+    </form>
+    <p id="payroll-setup-note" hidden>退勤時の給与計算には、スタッフ設定に登録した時給と標準交通費を使います。<a href="/admin/settings/staff">スタッフ設定を開く</a></p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <a id="membership-settings-link" class="help-link" href="/admin/settings/staff" hidden>スタッフ設定を開く</a>
+    <a class="help-link" href="/help">打刻・使い方のヘルプ</a>
+  </main>
+  <script>
+    (() => {
+      const query = new URLSearchParams(window.location.search);
+      const qrKeys = ['store_id', 'date', 'token'];
+      const hasQrContext = qrKeys.some((key) => query.has(key));
+      const qr = {
+        storeId: query.get('store_id'),
+        date: query.get('date'),
+        token: query.get('token')
+      };
+      const form = document.querySelector('#clock-form');
+      const membershipPanel = document.querySelector('#membership-panel');
+      const membershipForm = document.querySelector('#membership-form');
+      const membershipPicker = document.querySelector('#membership-store-picker');
+      const membershipSubmit = document.querySelector('#membership-submit');
+      const membershipStatus = document.querySelector('#membership-status');
+      const payrollSetupNote = document.querySelector('#payroll-setup-note');
+      const picker = document.querySelector('#store-picker');
+      const pickerLabel = document.querySelector('#store-picker-label');
+      const qrStore = document.querySelector('#qr-store');
+      const button = document.querySelector('#clock-in');
+      const status = document.querySelector('#status');
+      const loginPanel = document.querySelector('#login-panel');
+      const membershipSettingsLink = document.querySelector('#membership-settings-link');
+      let openAttendance = false;
+      let selectedStoreId = null;
+      let isAdmin = false;
+      let currentUser = null;
+      let stores = [];
+      let attendanceByStore = new Map();
+      const returnTo = `${window.location.pathname}${window.location.search}`;
+      document.querySelector('.login-link').href = `/login?return_to=${encodeURIComponent(returnTo)}`;
+
+      function showError(message) {
+        status.textContent = message;
+        status.classList.add('error');
+      }
+
+      async function loadAdminEnrollmentStores() {
+        membershipPanel.hidden = false;
+        membershipSubmit.disabled = true;
+        membershipStatus.classList.remove('error');
+        membershipStatus.textContent = '店舗を読み込んでいます。';
+        try {
+          if (!currentUser?.staffId) throw new Error('ログイン情報を確認できませんでした。');
+          const availableStores = await getJson('/api/stores');
+          const eligibleStores = availableStores.filter((store) =>
+            store.status === 'active' && (!hasQrContext || store.storeId === qr.storeId)
+          );
+          membershipPicker.replaceChildren(...eligibleStores.map((store) => {
+            const option = document.createElement('option');
+            option.value = store.storeId;
+            option.textContent = store.name;
+            return option;
+          }));
+          if (eligibleStores.length === 0) {
+            membershipStatus.textContent = hasQrContext
+              ? 'QRの店舗が有効な店舗一覧にありません。店舗QRを確認してください。'
+              : '所属を追加できる有効な店舗がありません。管理者に確認してください。';
+            return;
+          }
+          membershipStatus.textContent = '';
+          membershipSubmit.disabled = false;
+        } catch (_) {
+          membershipStatus.textContent = '店舗を読み込めませんでした。時間をおいて再度お試しください。';
+          membershipStatus.classList.add('error');
+        }
+      }
+
+      async function showMissingMembership() {
+        if (isAdmin) {
+          status.textContent = '打刻する勤務先店舗を選んでください。';
+          status.classList.remove('error');
+          membershipSettingsLink.hidden = false;
+          await loadAdminEnrollmentStores();
+          return;
+        }
+        showError('打刻できる所属店舗がありません。管理者に確認してください。');
+      }
+
+      function csrfToken() {
+        const cookie = document.cookie.split('; ').find((part) => part.startsWith('pallog_csrf='));
+        return cookie ? decodeURIComponent(cookie.slice('pallog_csrf='.length)) : '';
+      }
+
+      async function getJson(path) {
+        const response = await fetch(path, { credentials: 'same-origin' });
+        if (!response.ok) throw Object.assign(new Error('request failed'), { status: response.status });
+        return response.json();
+      }
+
+      function storeLabel(store) {
+        const attendance = attendanceByStore.get(store.storeId);
+        if (attendance?.status === 'clocked_in') {
+          return `${store.name}（出勤中 ${attendance.clockInLocalTime}）`;
+        }
+        if (attendance?.status === 'completed') {
+          return `${store.name}（退勤済み ${attendance.clockOutLocalTime}）`;
+        }
+        return store.name;
+      }
+
+      function renderSelectedAttendance() {
+        const attendance = attendanceByStore.get(selectedStoreId);
+        picker.disabled = attendance?.status === 'clocked_in';
+        openAttendance = attendance?.status === 'clocked_in';
+        status.classList.remove('error');
+        if (openAttendance) {
+          button.textContent = '退勤する';
+          button.disabled = false;
+          status.textContent = `出勤中です（${attendance.clockInLocalTime}）`;
+        } else if (attendance?.status === 'completed') {
+          button.textContent = '退勤済み';
+          button.disabled = true;
+          status.textContent = `退勤済み（${attendance.clockOutLocalTime}）`;
+        } else {
+          button.textContent = '出勤する';
+          button.disabled = false;
+          status.textContent = '';
+        }
+        for (const option of picker.options) {
+          const store = stores.find((item) => item.storeId === option.value);
+          if (store) option.textContent = storeLabel(store);
+        }
+      }
+
+      async function start() {
+        if (hasQrContext && qrKeys.some((key) => !query.get(key))) {
+          showError('店舗QRの情報が不足しています。店舗に掲示されたQRを読み直してください。');
+          return;
+        }
+        try {
+          currentUser = await getJson('/api/auth/me');
+          isAdmin = currentUser.isAdmin === true;
+        } catch (error) {
+          if (error.status === 401) {
+            loginPanel.hidden = false;
+            return;
+          }
+          showError('ログイン状態を確認できませんでした。時間をおいて再度お試しください。');
+          return;
+        }
+        try {
+          stores = await getJson('/api/attendance/clock-in/stores');
+        } catch (_) {
+          showError('所属店舗を読み込めませんでした。時間をおいて再度お試しください。');
+          return;
+        }
+        let todayAttendance;
+        try {
+          todayAttendance = await getJson('/api/staff/me/attendance/today');
+        } catch (_) {
+          showError('本日の打刻状態を確認できませんでした。時間をおいて再度お試しください。');
+          return;
+        }
+        attendanceByStore = new Map(todayAttendance.map((record) => [record.storeId, record]));
+        if (hasQrContext) {
+          const store = stores.find((item) => item.storeId === qr.storeId);
+          if (!store) {
+            await showMissingMembership();
+            return;
+          }
+          const option = document.createElement('option');
+          option.value = store.storeId;
+          option.textContent = storeLabel(store);
+          picker.replaceChildren(option);
+          pickerLabel.hidden = true;
+          picker.value = store.storeId;
+          selectedStoreId = store.storeId;
+          qrStore.textContent = `店舗：${store.name}`;
+          qrStore.hidden = false;
+        } else {
+          if (stores.length === 0) {
+            await showMissingMembership();
+            return;
+          }
+          picker.replaceChildren(...stores.map((store) => {
+            const option = document.createElement('option');
+            option.value = store.storeId;
+            option.textContent = storeLabel(store);
+            return option;
+          }));
+          selectedStoreId = picker.value;
+        }
+        form.hidden = false;
+        payrollSetupNote.hidden = !isAdmin;
+        membershipSettingsLink.hidden = true;
+        renderSelectedAttendance();
+      }
+
+      picker.addEventListener('change', () => {
+        selectedStoreId = picker.value;
+        renderSelectedAttendance();
+      });
+
+      membershipForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        membershipSubmit.disabled = true;
+        membershipStatus.classList.remove('error');
+        membershipStatus.textContent = '所属店舗を追加しています。';
+        try {
+          if (!isAdmin || !currentUser?.staffId || !membershipPicker.value) {
+            throw new Error('所属店舗を設定できません。画面を更新してやり直してください。');
+          }
+          const response = await fetch(
+            `/api/stores/${encodeURIComponent(membershipPicker.value)}/staff/${encodeURIComponent(currentUser.staffId)}`,
+            {
+              method: 'PUT',
+              credentials: 'same-origin',
+              headers: { 'x-csrf-token': csrfToken() }
+            }
+          );
+          if (!response.ok) throw new Error('所属店舗を保存できませんでした。もう一度お試しください。');
+          membershipStatus.textContent = '所属店舗を設定しました。打刻画面を更新しています。';
+          membershipPanel.hidden = true;
+          await start();
+        } catch (error) {
+          membershipStatus.textContent = error.message || '所属店舗を保存できませんでした。もう一度お試しください。';
+          membershipStatus.classList.add('error');
+          membershipSubmit.disabled = membershipPicker.options.length === 0;
+        }
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        status.textContent = '';
+        status.classList.remove('error');
+        button.disabled = true;
+        const payload = { storeId: selectedStoreId || (hasQrContext ? qr.storeId : picker.value) };
+        if (hasQrContext) {
+          payload.qrDate = qr.date;
+          payload.qrToken = qr.token;
+        }
+        try {
+          const response = await fetch(`/api/attendance/${openAttendance ? 'clock-out' : 'clock-in'}`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', 'x-csrf-token': csrfToken() },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            if (response.status === 422 && openAttendance) {
+              throw new Error('標準交通費が未設定です。管理者に設定を依頼してください。');
+            }
+            if (response.status === 409 && openAttendance) {
+              throw new Error('退勤を保存できません。出勤から時間が経ちすぎた記録などは、管理者に修正を依頼してください。');
+            }
+            if (response.status === 409) {
+              throw new Error('打刻できません。画面を再読み込みして、前の勤務の退勤状態を確認してください。');
+            }
+            if (response.status === 403) throw new Error('店舗の所属またはQRを確認できません。');
+            throw new Error('打刻を保存できませんでした。もう一度お試しください。');
+          }
+          const result = await response.json();
+          if (openAttendance) {
+            attendanceByStore.set(result.storeId, {
+              ...attendanceByStore.get(result.storeId),
+              storeId: result.storeId,
+              status: 'completed',
+              clockOutLocalTime: result.clockOutLocalTime
+            });
+            renderSelectedAttendance();
+          } else if (result.alreadyRecorded && result.clockOutAt !== null) {
+            attendanceByStore.set(result.storeId, {
+              ...attendanceByStore.get(result.storeId),
+              storeId: result.storeId,
+              status: 'completed',
+              clockInLocalTime: result.clockInLocalTime,
+              clockOutLocalTime: result.clockOutLocalTime
+            });
+            renderSelectedAttendance();
+          } else {
+            attendanceByStore.set(result.storeId, {
+              ...attendanceByStore.get(result.storeId),
+              storeId: result.storeId,
+              status: 'clocked_in',
+              clockInLocalTime: result.clockInLocalTime
+            });
+            selectedStoreId = result.storeId;
+            picker.value = result.storeId;
+            renderSelectedAttendance();
+          }
+        } catch (error) {
+          showError(error.message || '打刻を保存できませんでした。');
+          button.disabled = false;
+        }
+      });
+
+      start();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6ef">
+  <title>PalLog | 管理者ヘルプ</title>
+  <style>
+    :root { color-scheme:light; --ink:#263128; --muted:#69756b; --line:#e0e6dc; --surface:#fff; --canvas:#f4f6ef; --accent:#4f7545; --accent-soft:#eaf1e5; --warning:#fff7df; --warning-line:#f0dfaa; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; line-height:1.65; }
+    a { color:var(--accent); }
+    a:focus-visible { outline:3px solid #a8c696; outline-offset:3px; border-radius:4px; }
+    .shell { width:min(100% - 32px,860px); margin:0 auto; padding:18px 0 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:4px 0 20px; }
+    .brand { margin:0; font-size:1.15rem; font-weight:750; }
+    .brand-mark { color:var(--accent); }
+    .header-links { display:flex; flex-wrap:wrap; gap:8px; }
+    .header-links a { display:inline-flex; min-height:42px; align-items:center; padding:8px 13px; border:1px solid var(--line); border-radius:9px; background:var(--surface); text-decoration:none; font-weight:700; }
+    .hero { padding:clamp(22px,5vw,34px); border:1px solid var(--line); border-radius:18px; background:var(--surface); box-shadow:0 4px 18px rgb(34 50 32 / 5%); }
+    .eyebrow { margin:0 0 5px; color:var(--accent); font-size:.78rem; font-weight:800; letter-spacing:.08em; }
+    h1 { margin:0; font-size:clamp(1.55rem,5vw,2rem); line-height:1.3; }
+    .intro { max-width:62ch; margin:10px 0 0; color:var(--muted); }
+    .contents { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:18px 0 22px; padding:0; list-style:none; }
+    .contents a { display:flex; min-height:48px; align-items:center; justify-content:center; padding:8px 6px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-align:center; text-decoration:none; font-size:.88rem; font-weight:700; }
+    .sections { display:grid; gap:14px; }
+    section { scroll-margin-top:16px; padding:20px clamp(16px,4vw,24px); border:1px solid var(--line); border-radius:15px; background:var(--surface); }
+    h2 { display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:1.12rem; }
+    .number { display:inline-grid; width:30px; height:30px; flex:0 0 30px; place-items:center; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-size:.86rem; }
+    p { margin:8px 0; }
+    ul,ol { margin:8px 0 0; padding-left:1.35em; }
+    li + li { margin-top:5px; }
+    .note { margin-top:12px; padding:11px 13px; border:1px solid var(--warning-line); border-radius:10px; background:var(--warning); color:#564719; }
+    .note strong { display:block; margin-bottom:2px; }
+    .quick-links { display:flex; flex-wrap:wrap; gap:8px; margin-top:13px; }
+    .quick-links a { display:inline-flex; min-height:42px; align-items:center; padding:8px 12px; border:1px solid var(--line); border-radius:9px; background:#fff; font-weight:700; }
+    footer { margin-top:18px; color:var(--muted); text-align:center; font-size:.88rem; }
+    @media(max-width:620px) {
+      .shell { width:min(100% - 24px,860px); padding-top:10px; }
+      header { align-items:flex-start; flex-direction:column; padding-bottom:14px; }
+      .header-links { width:100%; }
+      .header-links a { flex:1; justify-content:center; }
+      .contents { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      section { padding:17px 15px; }
+    }
+    @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  </style>
+  <link rel="stylesheet" href="/admin-shell.css">
+</head>
+<body>
+  <div class="shell app-shell admin-shell">
+    <header class="app-header">
+      <h1>PalLog 管理者 <span class="page-name">ヘルプ</span></h1>
+      <nav class="user-badge" aria-label="管理者メニュー">
+        <a href="/">スタッフ画面を見る</a>
+        <a href="/admin/help">ヘルプ・運用手順</a>
+        <details class="admin-tools-menu">
+          <summary>管理ツール</summary>
+          <div class="admin-tools-list">
+            <a href="/admin/migration">データ移行</a>
+            <a href="/admin/settings">全社設定</a>
+            <a href="/admin/settings/staff">スタッフ設定</a>
+            <a href="/admin/audit">操作履歴</a>
+          </div>
+        </details>
+        <button class="button secondary" type="button" data-admin-logout>ログアウト</button>
+      </nav>
+    </header>
+    <nav class="tab-bar top-bar admin-tabs" aria-label="管理者の主な画面">
+      <a href="/admin/shifts" class="confirmed-shift-link" data-admin-tab="confirmed-shifts"><span class="tab-icon" aria-hidden="true">👁️</span>確定シフト</a>
+      <a href="/admin" data-admin-tab="shift"><span class="tab-icon" aria-hidden="true">✏️</span>シフト作成</a>
+      <a href="/admin/attendance" data-admin-tab="attendance"><span class="tab-icon" aria-hidden="true">⏱️</span>勤怠</a>
+      <a href="/admin/settings/staff" data-admin-tab="staff"><span class="tab-icon" aria-hidden="true">👥</span>スタッフ</a>
+      <a href="/admin/payroll" data-admin-tab="payroll"><span class="tab-icon" aria-hidden="true">💴</span>給与</a>
+    </nav>
+    <main id="main-content">
+      <div class="hero">
+        <p class="eyebrow">ADMIN GUIDE</p>
+        <h1>管理者向け運用ガイド</h1>
+        <p class="intro">店舗とスタッフの準備から、月次シフト、勤怠、給与の確認まで、日常の手順をまとめています。</p>
+      </div>
+      <nav aria-label="ヘルプ目次">
+        <ul class="contents">
+          <li><a href="#setup">初期設定</a></li>
+          <li><a href="#monthly">月次シフト</a></li>
+          <li><a href="#attendance">勤怠・給与</a></li>
+          <li><a href="#trouble">困ったとき</a></li>
+        </ul>
+      </nav>
+      <div class="sections">
+        <section id="setup" aria-labelledby="setup-heading">
+          <h2 id="setup-heading"><span class="number" aria-hidden="true">1</span>店舗とスタッフを準備する</h2>
+          <ol>
+            <li>「全社設定」で店舗名とタイムゾーンを確認し、営業に使う店舗を有効にします。</li>
+            <li>「スタッフ設定」で一人につき一つのスタッフIDを作成し、権限と利用状態を確認します。</li>
+            <li>その人が勤務する全店舗に所属を設定します。スタッフID、希望シフト、ログインは全店舗で共通です。シフト確定と勤怠・給与の記録は店舗ごとに管理します。</li>
+            <li>GASの共有シート権限は、PalLogでは各人のアカウントと必要な権限へ置き換えます。複数人で一つのログインを共有せず、管理者権限は必要な担当者に限ります。</li>
+            <li>利用するログイン方式を全社設定で有効にします。初回パスコードは本人へ安全に伝え、Googleログインを使う人は自分のアカウントでログイン後に連携します。</li>
+          </ol>
+          <p class="note"><strong>パスコードを再設定するとき</strong>現在のログインがすべて解除されます。本人確認と連絡を済ませてから発行し直してください。</p>
+          <div class="quick-links"><a href="/admin/settings">店舗・全社設定</a><a href="/admin/settings/staff">スタッフ・所属設定</a></div>
+        </section>
+
+        <section id="monthly" aria-labelledby="monthly-heading">
+          <h2 id="monthly-heading"><span class="number" aria-hidden="true">2</span>毎月の希望を確認し、店舗別にシフトを確定する</h2>
+          <ol>
+            <li>提出締切は全店舗共通です。「全社設定」で締切日を確認し、スタッフにはスタッフ画面から対象月の希望シフトを提出してもらいます。</li>
+            <li>希望はスタッフごと・月ごとに一つで、店舗をまたいで共通です。各店舗の「月間シフト作成」で店舗と対象月を選び、希望との差、必要人数、下書き人件費を確認します。下書きは「横マトリクス（スタッフ×日）」「縦マトリクス（日×スタッフ）」「日別縦リスト（1日〜月末）」の3形式で切り替えられ、表示スタッフの絞り込みでチェックを外したスタッフのシフトも消えずに保持されます。</li>
+            <li>シフトは店舗ごとに作成・保存します。下書きやガントチャートでの時間変更は自動保存されないため、変更後は必ず「確定シフトを保存」を押して反映してください。同じスタッフが複数店舗で働く日は、各店舗の予定を照合し、時間が重ならないよう担当者間で調整してください。</li>
+            <li>保存後、対象店舗と月をもう一度確認して登録内容を見直します。希望と確定シフトは別の情報です。</li>
+          </ol>
+          <div class="quick-links"><a href="/admin/shift-builder">月間シフト作成</a></div>
+        </section>
+
+        <section id="attendance" aria-labelledby="attendance-heading">
+          <h2 id="attendance-heading"><span class="number" aria-hidden="true">3</span>勤怠を確認して給与を締める</h2>
+          <ol>
+            <li>スタッフは勤務店舗のQRから共通打刻画面を開き、店舗名を確認して出退勤を記録します。管理者は「勤怠一覧」で店舗と月を選び、未記録や不自然な時間を確認します。</li>
+            <li>管理者が代理作成や時刻・休憩を修正するときは、対象スタッフ、店舗、日付を確認し、修正理由を残します。</li>
+            <li>勤務記録と必要な経費を確認してから、「給与・日別費用」で店舗と月を選び、月次計算を更新します。日別明細と月次集計を確認してから締めます。</li>
+            <li>締め後の修正が必要な場合は、理由と対象月を確認し、必要な範囲だけ締めを解除します。修正・再計算後に内容を再確認して締め直してください。</li>
+          </ol>
+          <div class="quick-links"><a href="/admin/attendance">勤怠一覧</a><a href="/admin/payroll">給与・日別費用</a></div>
+        </section>
+
+        <section id="trouble" aria-labelledby="trouble-heading">
+          <h2 id="trouble-heading"><span class="number" aria-hidden="true">4</span>通知や画面で困ったとき</h2>
+          <ul>
+            <li><strong>ログインできない:</strong> スタッフ設定で利用状態を確認し、全社設定で利用するログイン方式が有効か確認します。パスコードを再発行する場合は、本人の全ログインが解除される点を伝えます。</li>
+            <li><strong>店舗やスタッフが表示されない:</strong> 店舗の利用状態、スタッフの利用状態と所属店舗、選択中の店舗・対象月を確認します。</li>
+            <li><strong>希望・勤怠・給与の数字が合わない:</strong> 希望は全店舗共通、確定シフトと記録は店舗別であることを確認し、対象店舗と月を合わせます。設定変更履歴も必要に応じて確認します。</li>
+            <li><strong>締切通知メールが届かない:</strong> 全社設定のメール送信設定で接続先・送信元と認証情報の設定状態を確認します。認証情報そのものは画面に表示されません。設定変更ができない場合は運用担当者へ連絡します。</li>
+            <li><strong>画面の読み込みや保存に失敗する:</strong> 店舗・月・入力内容を確認して再読み込みします。解決しない場合は、発生日時、店舗、画面、表示されたエラーを管理者間で共有して運用担当者へ連絡します。</li>
+          </ul>
+          <p class="note"><strong>共有する情報に注意</strong>パスコードや認証情報、他のスタッフの個人情報を連絡文へ含めないでください。</p>
+          <div class="quick-links"><a href="/admin/settings">全社設定・通知</a><a href="/admin/settings/staff">スタッフ設定</a></div>
+        </section>
+      </div>
+    </main>
+    <footer><a href="/admin">管理画面へ戻る</a></footer>
+  </div>
+  <script src="/admin-shell.js" defer></script>
+</body>
+</html>

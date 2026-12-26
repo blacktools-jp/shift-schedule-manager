@@ -1,0 +1,10 @@
+/target/
+/node_modules/
+.env
+/pallog.db*
+/data/*.sqlite3*
+/data/attachments/
+/KEY/
+
+/scratch/
+__pycache__/
